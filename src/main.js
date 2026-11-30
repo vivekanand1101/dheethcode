@@ -308,7 +308,8 @@ function renderResults(body) {
     const row = node('details', undefined, 'result-case');
     row.open = index === firstFailed;
     const title = node('summary');
-    title.append(node('span', 'Case ' + (index + 1)), node('span', result.passed ? 'Passed' : 'Failed', result.passed ? 'positive' : 'negative'));
+    const caseName = 'Case ' + (index + 1) + (result.label ? ' · ' + result.label : '');
+    title.append(node('span', caseName), node('span', result.passed ? 'Passed' : 'Failed', result.passed ? 'positive' : 'negative'));
     row.append(title, dataRow('Input', inputText(result.input)), dataRow('Expected', display(result.expected)));
     if (result.error) row.append(node('pre', String(result.error), 'traceback'));
     else row.append(dataRow('Returned', display(result.actual)));
