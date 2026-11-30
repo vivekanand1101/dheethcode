@@ -267,7 +267,10 @@ async function prepareCases() {
   const custom = cases.filter(item => item.expected === undefined);
   if (custom.length) {
     el('status').textContent = 'Checking custom cases…';
-    const outcome = await judge({code: problem.solution, problem, cases: custom.map(item => ({...item, expected: null}))});
+    const outcome = await judge({
+      code: problem.solution, problem, referenceOutput: true,
+      cases: custom.map(item => ({...item, expected: null})),
+    });
     if (outcome.error) throw new Error(outcome.error);
     for (const [i, item] of custom.entries()) {
       const result = outcome.results[i];

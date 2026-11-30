@@ -40,10 +40,7 @@ for (const problem of problems) {
   test(`${problem.title} reference solution passes every case`, async () => {
     const cases = [...problem.examples, ...problem.tests];
     assert.ok(problem.solution, 'Missing reference submission');
-    const { results, error } = await run(problem, problem.solution, cases);
-    assert.ifError(error);
-    assert.equal(results.length, cases.length);
-    for (const result of results) assert.equal(result.passed, true, JSON.stringify(result));
+    await checkReference(problem, cases);
   });
 }
 
@@ -51,6 +48,7 @@ const twoSum = problems.find((problem) => problem.id === 'two-sum');
 const brackets = problems.find((problem) => problem.id === 'valid-parentheses');
 
 const binarySearch = problems.find((problem) => problem.id === 'binary-search');
+const temperatures = problems.find((problem) => problem.id === 'daily-temperatures');
 
 // These oracles deliberately use different algorithms from the reference submissions.
 function pairsSummingTo(nums, target) {
@@ -72,6 +70,28 @@ function removesAllBrackets(input) {
   return input.length === 0;
 }
 
+function bruteTemperatureWaits(days) {
+  return days.map((temperature, i) => {
+    for (let j = i + 1; j < days.length; j++) {
+      if (days[j] > temperature) return j - i;
+    }
+    return 0;
+  });
+}
+
+function temperatureWaitsByValue(days) {
+  // Track the nearest occurrence of each possible temperature, scanning backward.
+  const next = Array(101).fill(Infinity);
+  const waits = Array(days.length);
+  for (let i = days.length - 1; i >= 0; i--) {
+    let nearest = Infinity;
+    for (let temp = days[i] + 1; temp <= 100; temp++) nearest = Math.min(nearest, next[temp]);
+    waits[i] = Number.isFinite(nearest) ? nearest - i : 0;
+    next[days[i]] = i;
+  }
+  return waits;
+}
+
 test('all published fixtures agree with independent oracles', () => {
   for (const { input: [nums, target], expected } of [...twoSum.examples, ...twoSum.tests]) {
     assert.deepEqual(pairsSummingTo(nums, target), [expected]);
@@ -84,6 +104,16 @@ test('all published fixtures agree with independent oracles', () => {
     assert.ok(nums.every((n, i) => i === 0 || nums[i - 1] < n));
     assert.equal(nums.indexOf(target), expected);
   }
+  const fixtures = [...temperatures.examples, ...temperatures.tests];
+  for (const { input: [days], expected } of fixtures) {
+    assert.ok(days.length >= 1 && days.length <= 100_000);
+    assert.ok(days.every(day => Number.isInteger(day) && day >= 30 && day <= 100));
+    const waits = days.length <= 128 ? bruteTemperatureWaits(days) : temperatureWaitsByValue(days);
+    assert.equal(waits.length, expected.length);
+    assert.equal(waits.findIndex((n, i) => n !== expected[i]), -1, 'Incorrect daily wait');
+  }
+  assert.ok(fixtures.some(({ input: [days], expected }) => days.length === 100_000 && expected.every(n => n === 0)));
+  assert.ok(fixtures.some(({ input: [days], expected }) => days.length === 100_000 && expected[0] === 99_999));
 });
 
 function* sequences(alphabet, length) {
@@ -96,24 +126,22 @@ function* sequences(alphabet, length) {
   }
 }
 
-async function checkGenerated(problem, cases) {
-  // Only a counterexample needs to cross back from the browser.
+async function checkReference(problem, cases) {
+  // Return only the failing index and error, even for 100,000-element fixtures.
   const summary = await page.evaluate(async ({ method, checker, code, fixtures }) => {
     const { judge } = await import('/src/runner.js');
     const { results, error } = await judge({ problem: { method, checker }, code, cases: JSON.parse(fixtures) });
-    const failure = results.find(({ passed, actual, expected }) => {
+    const index = results.findIndex(({ passed, actual, expected }) => {
       if (!passed) return true;
-      if (checker === 'twoSum') {
-        const [i, j] = actual;
-        return Math.min(i, j) !== expected[0] || Math.max(i, j) !== expected[1];
-      }
-      return actual !== expected;
+      if (checker !== 'twoSum') return false;
+      const [i, j] = actual;
+      return Math.min(i, j) !== expected[0] || Math.max(i, j) !== expected[1];
     });
-    return { error, count: results.length, failure };
+    return { error, count: results.length, index, message: results[index]?.error };
   }, { method: problem.method, checker: problem.checker, code: problem.solution, fixtures: JSON.stringify(cases) });
   assert.ifError(summary.error);
   assert.equal(summary.count, cases.length);
-  assert.equal(summary.failure, undefined, JSON.stringify(summary.failure));
+  assert.equal(summary.index, -1, `Failed fixture ${summary.index}: ${summary.message ?? 'wrong answer'}`);
 }
 
 test('Two Sum over every length 2–4 list from −2 through 2 with exactly one valid pair', async () => {
@@ -127,7 +155,7 @@ test('Two Sum over every length 2–4 list from −2 through 2 with exactly one 
     }
   }
   assert.equal(cases.length, 1585);
-  await checkGenerated(twoSum, cases);
+  await checkReference(twoSum, cases);
 });
 
 test('Valid Parentheses over every bracket string of length 1–6', async () => {
@@ -139,7 +167,7 @@ test('Valid Parentheses over every bracket string of length 1–6', async () => 
     }
   }
   assert.equal(cases.length, 55986);
-  await checkGenerated(brackets, cases);
+  await checkReference(brackets, cases);
 });
 
 test('Binary Search over every nonempty subset of −3 through 3, for targets −4 through 4', async () => {
@@ -151,7 +179,93 @@ test('Binary Search over every nonempty subset of −3 through 3, for targets �
     }
   }
   assert.equal(cases.length, 1143);
-  await checkGenerated(binarySearch, cases);
+  await checkReference(binarySearch, cases);
+});
+
+test('Daily Temperatures over every 1–8 day sequence at 30, 65 and 100 degrees', async () => {
+  const cases = [];
+  for (let length = 1; length <= 8; length++) {
+    for (const days of sequences([30, 65, 100], length)) {
+      const expected = bruteTemperatureWaits(days);
+      assert.deepEqual(temperatureWaitsByValue(days), expected);
+      cases.push({ input: [days], expected });
+    }
+  }
+  assert.equal(cases.length, 9840);
+  await checkReference(temperatures, cases);
+});
+
+test('Daily Temperatures fixtures reject three common monotonic-stack mistakes', async () => {
+  const cases = temperatures.tests.filter(({ input: [days] }) => days.length <= 128);
+  const mutations = [
+    ['t[stack[-1]] <= t[i]', 'i - earlier'],  // Treats an equal day as warmer.
+    ['stack[-1] < t[i]', 'i - earlier'],     // Compares an index to a temperature.
+    ['t[stack[-1]] < t[i]', 'i'],            // Returns a day index instead of a wait.
+  ];
+  for (const [condition, distance] of mutations) {
+    const code = `class Solution:
+    def dailyTemperatures(self, t):
+        stack, waits = [], [0] * len(t)
+        for i in range(len(t)):
+            while stack and ${condition}:
+                earlier = stack.pop()
+                waits[earlier] = ${distance}
+            stack.append(i)
+        return waits`;
+    const { results, error } = await run(temperatures, code, cases);
+    assert.ifError(error);
+    assert.ok(results.every(result => !result.error));
+    assert.ok(results.some(result => !result.passed), `Missed mutant with ${condition}, ${distance}`);
+  }
+});
+
+test('Daily Temperatures requires integer elements, including inside a returned list', async () => {
+  const cases = [{ input: [[30, 100]], expected: [1, 0] }];
+  for (const values of ['[True, False]', '[1.0, 0.0]']) {
+    const code = `class Solution:\n    def dailyTemperatures(self, t): return ${values}`;
+    const { results } = await run(temperatures, code, cases);
+    assert.equal(results[0].error, null);
+    assert.equal(results[0].passed, false);
+  }
+});
+
+test('custom Run uses all 100,000 reference answers and rejects a near-end mismatch', async () => {
+  const workspace = await browser.newPage();
+  try {
+    await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+    await workspace.getByRole('button', { name: /739\. Daily Temperatures/ }).click();
+    const editor = workspace.locator('.cm-content');
+    await editor.click();
+    await workspace.keyboard.press('ControlOrMeta+a');
+    await workspace.keyboard.insertText(temperatures.solution);
+    await workspace.locator('#cases-tab').click();
+    await workspace.getByRole('button', { name: 'Add testcase' }).click();
+    const days = Array(100_000).fill(45);
+    days[days.length - 1] = 70;
+    await workspace.locator('.case-field textarea').fill(JSON.stringify(days));
+    await workspace.locator('#run').click();
+    const summary = workspace.locator('.summary');
+    await summary.waitFor();
+    assert.equal(await summary.locator('strong').innerText(), 'Accepted');
+
+    const incorrect = temperatures.solution + `
+class Solution(Solution):
+    def dailyTemperatures(self, temperatures):
+        waits = super().dailyTemperatures(temperatures)
+        if len(waits) == 100_000:
+            waits[-2] = 0
+        return waits`;
+    await editor.click();
+    await workspace.keyboard.press('ControlOrMeta+a');
+    await workspace.keyboard.insertText(incorrect);
+    await workspace.locator('#run').click();
+    await summary.waitFor();
+    assert.equal(await summary.locator('strong').innerText(), 'Wrong Answer');
+    const count = temperatures.examples.length;
+    assert.match(await summary.innerText(), new RegExp(`${count} / ${count + 1} passed`));
+  } finally {
+    await workspace.close();
+  }
 });
 
 test('Two Sum accepts either index order and rejects a repeated index', async () => {

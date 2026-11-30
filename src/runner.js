@@ -26,7 +26,7 @@ export function warmPython() {
   }
 }
 
-export function judge({ code, problem, cases, onProgress, signal }) {
+export function judge({ code, problem, cases, onProgress, signal, referenceOutput = false }) {
   return new Promise((resolve) => {
     const results = []
     if (signal?.aborted) {
@@ -83,6 +83,6 @@ export function judge({ code, problem, cases, onProgress, signal }) {
           break
       }
     }
-    worker.postMessage({ code, method: problem.method, checker: problem.checker, cases })
+    worker.postMessage({ code, method: problem.method, checker: problem.checker, cases, referenceOutput })
   })
 }

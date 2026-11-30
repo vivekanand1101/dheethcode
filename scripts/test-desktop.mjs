@@ -134,7 +134,7 @@ try {
   await grade('run', brackets.examples.length, true);
   await grade('submit', brackets.examples.length + brackets.tests.length, true);
   await page.locator('#library').click();
-  assert.match(await page.locator('.ldb-progress-line').innerText(), /2 of 3 completed/);
+  assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`2 of ${problems.length} completed`));
   assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
   await page.locator('[data-view="submissions"]').click();
   await linger(1800);
@@ -146,7 +146,7 @@ try {
   await launch();
   assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
   assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
-  assert.match(await page.locator('.ldb-progress-line').innerText(), /2 of 3 completed/);
+  assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`2 of ${problems.length} completed`));
   await linger(1800);
   await choose(sum);
   await page.locator('#practice-clock .pc-trigger').click();

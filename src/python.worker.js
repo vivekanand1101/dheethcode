@@ -13,6 +13,19 @@ class Output(StringIO):
         super().write(text[:max(0, 4096 - self.tell())])
         return len(text)
 
+def same_answer(value, expected):
+    if type(value) is not type(expected):
+        return False
+    if isinstance(expected, list):
+        return len(value) == len(expected) and all(
+            same_answer(a, b) for a, b in zip(value, expected)
+        )
+    if isinstance(expected, dict):
+        return value.keys() == expected.keys() and all(
+            same_answer(value[key], item) for key, item in expected.items()
+        )
+    return value == expected
+
 def check(value, case):
     if checker == "twoSum":
         if not isinstance(value, (list, tuple)) or len(value) != 2:
@@ -25,8 +38,7 @@ def check(value, case):
             and nums[a] + nums[b] == target
         )
 
-    expected = case["expected"]
-    return type(value) is type(expected) and value == expected
+    return same_answer(value, case["expected"])
 
 def run_case():
     capture = Output()
@@ -44,7 +56,7 @@ def run_case():
             result["passed"] = check(value, case)
             try:
                 encoded = json.dumps(value, allow_nan=False)
-                result["actual"] = value if len(encoded) <= 8192 else reprlib.repr(value)
+                result["actual"] = value if reference_output or len(encoded) <= 8192 else reprlib.repr(value)
             except (TypeError, ValueError, OverflowError, RecursionError):
                 result["actual"] = reprlib.repr(value)
     except BaseException as exc:
@@ -68,6 +80,7 @@ self.onmessage = async ({ data }) => {
     python.globals.set('source', data.code)
     python.globals.set('method', data.method)
     python.globals.set('checker', data.checker)
+    python.globals.set('reference_output', data.referenceOutput)
 
     for (const [index, testCase] of data.cases.entries()) {
       self.postMessage({ type: 'start', index })
