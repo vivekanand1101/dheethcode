@@ -1,0 +1,264 @@
+"""Original references where the journal and pinned public source lack Python code."""
+
+class Solution:
+    def canReach(self, arr: list[int], start: int) -> bool:
+        pending = [start]
+        seen = {start}
+        while pending:
+            i = pending.pop()
+            if arr[i] == 0:
+                return True
+            for j in (i - arr[i], i + arr[i]):
+                if 0 <= j < len(arr) and j not in seen:
+                    seen.add(j)
+                    pending.append(j)
+        return False
+
+    def kthGrammar(self, n: int, k: int) -> int:
+        return (k - 1).bit_count() % 2
+
+    def isCompleteTree(self, root) -> bool:
+        from collections import deque
+        queue = deque([root])
+        gap = False
+        while queue:
+            node = queue.popleft()
+            if node is None:
+                gap = True
+            elif gap:
+                return False
+            else:
+                queue.extend((node.left, node.right))
+        return True
+
+    def widthOfBinaryTree(self, root) -> int:
+        layer = [(root, 0)] if root else []
+        width = 0
+        while layer:
+            offset = layer[0][1]
+            width = max(width, layer[-1][1] - offset + 1)
+            children = []
+            for node, pos in layer:
+                if node.left:
+                    children.append((node.left, 2 * (pos - offset)))
+                if node.right:
+                    children.append((node.right, 2 * (pos - offset) + 1))
+            layer = children
+        return width
+
+    def containsCycle(self, grid: list[list[str]]) -> bool:
+        rows, cols = len(grid), len(grid[0])
+        seen = set()
+        for row in range(rows):
+            for col in range(cols):
+                if (row, col) in seen:
+                    continue
+                seen.add((row, col))
+                stack = [(row, col, -1, -1)]
+                while stack:
+                    r, c, pr, pc = stack.pop()
+                    for nr, nc in ((r+1,c), (r-1,c), (r,c+1), (r,c-1)):
+                        if not (0 <= nr < rows and 0 <= nc < cols):
+                            continue
+                        if (nr,nc) == (pr,pc) or grid[nr][nc] != grid[r][c]:
+                            continue
+                        if (nr,nc) in seen:
+                            return True
+                        seen.add((nr,nc))
+                        stack.append((nr,nc,r,c))
+        return False
+
+    def shortestBridge(self, grid: list[list[int]]) -> int:
+        n = len(grid)
+        def neighbors(r, c):
+            for x, y in ((r+1,c), (r-1,c), (r,c+1), (r,c-1)):
+                if 0 <= x < n and 0 <= y < n:
+                    yield x, y
+        start = next((r, c) for r in range(n) for c in range(n) if grid[r][c])
+        seen = {start}
+        stack = [start]
+        while stack:
+            for point in neighbors(*stack.pop()):
+                if point not in seen and grid[point[0]][point[1]]:
+                    seen.add(point)
+                    stack.append(point)
+        frontier = list(seen)
+        distance = 0
+        while frontier:
+            next_layer = []
+            for point in frontier:
+                for neighbor in neighbors(*point):
+                    if neighbor in seen:
+                        continue
+                    if grid[neighbor[0]][neighbor[1]]:
+                        return distance
+                    seen.add(neighbor)
+                    next_layer.append(neighbor)
+            frontier = next_layer
+            distance += 1
+
+    def averageOfLevels(self, root) -> list[float]:
+        averages = []
+        level = [root] if root else []
+        while level:
+            averages.append(sum(node.val for node in level) / len(level))
+            level = [child for node in level for child in (node.left, node.right) if child]
+        return averages
+
+    def openLock(self, deadends: list[str], target: str) -> int:
+        seen = set(deadends)
+        if '0000' in seen:
+            return -1
+        seen.add('0000')
+        layer = ['0000']
+        turns = 0
+        while layer:
+            next_layer = []
+            for state in layer:
+                if state == target:
+                    return turns
+                for i, digit in enumerate(state):
+                    for delta in (-1, 1):
+                        neighbor = state[:i] + str((int(digit) + delta) % 10) + state[i+1:]
+                        if neighbor not in seen:
+                            seen.add(neighbor)
+                            next_layer.append(neighbor)
+            layer = next_layer
+            turns += 1
+        return -1
+
+    def shortestPathBinaryMatrix(self, grid: list[list[int]]) -> int:
+        n = len(grid)
+        if grid[0][0] or grid[-1][-1]:
+            return -1
+        layer = [(0, 0)]
+        grid[0][0] = 1
+        length = 1
+        while layer:
+            next_layer = []
+            for r, c in layer:
+                if r == c == n-1:
+                    return length
+                for nr in range(max(0,r-1), min(n,r+2)):
+                    for nc in range(max(0,c-1), min(n,c+2)):
+                        if grid[nr][nc] == 0:
+                            grid[nr][nc] = 1
+                            next_layer.append((nr,nc))
+            layer = next_layer
+            length += 1
+        return -1
+
+    def swimInWater(self, grid: list[list[int]]) -> int:
+        import heapq
+        n = len(grid)
+        pending = [(grid[0][0], 0, 0)]
+        seen = {(0,0)}
+        while pending:
+            cost, r, c = heapq.heappop(pending)
+            if r == c == n-1:
+                return cost
+            for nr, nc in ((r+1,c),(r-1,c),(r,c+1),(r,c-1)):
+                if 0 <= nr < n and 0 <= nc < n and (nr,nc) not in seen:
+                    seen.add((nr,nc))
+                    heapq.heappush(pending, (max(cost, grid[nr][nc]), nr, nc))
+
+    def accountsMerge(self, accounts: list[list[str]]) -> list[list[str]]:
+        from collections import defaultdict
+        owners = defaultdict(list)
+        for i, account in enumerate(accounts):
+            for email in account[1:]:
+                owners[email].append(i)
+        seen = set()
+        result = []
+        for i, account in enumerate(accounts):
+            if i in seen:
+                continue
+            pending = [i]
+            seen.add(i)
+            emails = set()
+            while pending:
+                for email in accounts[pending.pop()][1:]:
+                    if email in emails:
+                        continue
+                    emails.add(email)
+                    for j in owners[email]:
+                        if j not in seen:
+                            seen.add(j)
+                            pending.append(j)
+            result.append([account[0], *sorted(emails)])
+        return result
+
+    def removeStones(self, stones: list[list[int]]) -> int:
+        parent = {}
+        def find(node):
+            parent.setdefault(node, node)
+            while node != parent[node]:
+                parent[node] = parent[parent[node]]
+                node = parent[node]
+            return node
+        for r, c in stones:
+            parent[find(('r',r))] = find(('c',c))
+        return len(stones) - len({find(node) for node in parent})
+
+    def makeConnected(self, n: int, connections: list[list[int]]) -> int:
+        if len(connections) < n-1:
+            return -1
+        parents = list(range(n))
+        groups = n
+        def find(i):
+            while parents[i] != i:
+                parents[i] = parents[parents[i]]
+                i = parents[i]
+            return i
+        for a, b in connections:
+            a, b = find(a), find(b)
+            if a != b:
+                parents[a] = b
+                groups -= 1
+        return groups - 1
+
+    def criticalConnections(self, n: int, connections: list[list[int]]) -> list[list[int]]:
+        neighbors = [[] for _ in range(n)]
+        for a, b in connections:
+            neighbors[a].append(b)
+            neighbors[b].append(a)
+        time = 0
+        visit = [-1] * n
+        low = [0] * n
+        bridges = []
+        for start in range(n):
+            if visit[start] != -1:
+                continue
+            visit[start] = low[start] = time
+            time += 1
+            stack = [(start, -1, iter(neighbors[start]))]
+            while stack:
+                v, parent, edges = stack[-1]
+                child = next(edges, None)
+                if child is None:
+                    stack.pop()
+                    if parent != -1:
+                        if low[v] > visit[parent]:
+                            bridges.append([parent,v])
+                        low[parent] = min(low[parent], low[v])
+                elif visit[child] == -1:
+                    visit[child] = low[child] = time
+                    time += 1
+                    stack.append((child,v,iter(neighbors[child])))
+                elif child != parent:
+                    low[v] = min(low[v], visit[child])
+        return bridges
+
+    def findMaximizedCapital(self, k: int, w: int, profits: list[int], capital: list[int]) -> int:
+        import heapq
+        projects = sorted(zip(capital, profits))
+        available = []
+        index = 0
+        for _ in range(k):
+            while index < len(projects) and projects[index][0] <= w:
+                heapq.heappush(available, -projects[index][1])
+                index += 1
+            if not available:
+                break
+            w -= heapq.heappop(available)
+        return w
