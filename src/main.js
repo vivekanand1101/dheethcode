@@ -6,6 +6,7 @@ import { EditorState } from '@codemirror/state';
 import { indentWithTab } from '@codemirror/commands';
 import { problems } from './problems.js';
 import { judge } from './runner.js';
+import { inputError } from './validate-input.js';
 import { showDashboard, hideDashboard } from './dashboard.js';
 import './style.css';
 
@@ -206,6 +207,7 @@ function renderCases(body) {
   });
   const add = node('button', '+', 'case-add');
   add.type = 'button';
+  add.disabled = busy;
   add.setAttribute('aria-label', 'Add testcase');
   add.title = 'Add testcase';
   add.addEventListener('click', () => {
@@ -219,6 +221,7 @@ function renderCases(body) {
   if (selectedExample >= problem.examples.length) {
     const remove = node('button', 'Remove', 'case-remove');
     remove.type = 'button';
+    remove.disabled = busy;
     remove.addEventListener('click', () => {
       runCases.splice(selectedExample, 1);
       selectedExample = Math.min(selectedExample, runCases.length - 1);
@@ -234,6 +237,7 @@ function renderCases(body) {
     input.value = runCases[selectedExample][index];
     input.rows = 1;
     input.spellcheck = false;
+    input.disabled = busy;
     input.addEventListener('input', () => {
       runCases[selectedExample][index] = input.value;
       save('cases:' + problem.id, JSON.stringify(runCases));
@@ -247,17 +251,14 @@ async function prepareCases() {
   const cases = runCases.map((fields, i) => {
     const input = fields.map((text, j) => {
       try {
-        const value = JSON.parse(text);
-        const sample = problem.examples[0].input[j];
-        const valid = Array.isArray(sample) ? Array.isArray(value) && value.every(Number.isSafeInteger)
-          : typeof sample === 'number' ? Number.isSafeInteger(value) : typeof value === typeof sample;
-        if (!valid) throw new Error();
-        return value;
+        return JSON.parse(text);
       } catch {
         const example = JSON.stringify(problem.examples[0].input[j]);
         throw new Error('Case ' + (i + 1) + ' needs a valid ' + problem.params[j] + ' value, for example ' + example + '.');
       }
     });
+    const reason = inputError(problem.id, input);
+    if (reason) throw new Error('Case ' + (i + 1) + '. ' + reason);
     const known = problem.examples.find(item => JSON.stringify(item.input) === JSON.stringify(input));
     return {input, expected: known?.expected};
   });

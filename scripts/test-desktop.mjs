@@ -64,7 +64,7 @@ async function grade(id, count, expectedPass) {
   await page.locator('#' + id).click();
   const summary = page.locator('.summary');
   await summary.waitFor();
-  assert.equal(await summary.locator('strong').innerText() === 'Accepted' || await summary.evaluate(el => el.classList.contains('success')), expectedPass);
+  assert.equal(await summary.locator('strong').innerText(), expectedPass ? 'Accepted' : 'Wrong Answer');
   assert.match(await summary.innerText(), new RegExp('/ ' + count + ' passed'));
   await linger(1600);
 }
@@ -82,7 +82,18 @@ try {
   await page.locator('.result-case[open]').first().scrollIntoViewIfNeeded();
   await linger(1200);
   await enter(sum.solution);
-  await grade('run', sum.examples.length, true);
+  await page.locator('#cases-tab').click();
+  await page.getByRole('button', { name: 'Add testcase' }).click();
+  const fields = page.locator('.case-field textarea');
+  await fields.nth(0).fill('[-5, 0, 5, 5]');
+  await fields.nth(1).fill('0');
+  await page.locator('#run').click();
+  await page.getByText('Invalid Testcase', { exact: true }).waitFor();
+  await linger(1200);
+  await page.locator('#cases-tab').click();
+  await fields.nth(0).fill('[-5, 0, 5, 9]');
+  await linger(900);
+  await grade('run', sum.examples.length + 1, true);
   await grade('submit', sum.examples.length + sum.tests.length, true);
   await page.locator('[data-page="submissions"]').click();
   assert.equal(await page.locator('.submission-entry').count(), 2);
