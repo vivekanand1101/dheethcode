@@ -1,3 +1,9 @@
+const maxLength = 10_000;
+const largePairInput = Array.from({ length: maxLength }, (_, i) => 2 * i + 1);
+largePairInput[maxLength - 2] = -2;
+largePairInput[maxLength - 1] = 2;
+const evenNumbers = Array.from({ length: maxLength }, (_, i) => 2 * i - 10_000);
+
 export const problems = [
   {
     id: "two-sum",
@@ -44,6 +50,16 @@ export const problems = [
       { input: [[6, -3, 8, 11], 5], expected: [1, 2] },
       { input: [[4, 1, 4, 6, 11], 17], expected: [3, 4] },
       { input: [[1000000000, 1, -1000000000], 0], expected: [0, 2] },
+      { input: [[-3, -3], -6], expected: [0, 1] },
+      { input: [[0, 0], 0], expected: [0, 1] },
+      { input: [[5, -2], 3], expected: [0, 1] },
+      { input: [[4, 7, 1], 8], expected: [1, 2] },
+      { input: [[18, 4, -6, 5, 0], -6], expected: [2, 4] },
+      { input: [[7, 7, 7, -4, 6], 2], expected: [3, 4] },
+      { input: [[-5, 2, 9, 7, 4], -1], expected: [0, 4] },
+      { input: [[999999999, -1, 1], 1000000000], expected: [0, 2] },
+      { input: [[-999999999, 1, -1], -1000000000], expected: [0, 2] },
+      { input: [largePairInput, 0], expected: [maxLength - 2, maxLength - 1] },
     ],
   },
   {
@@ -95,6 +111,12 @@ export const problems = [
       { input: ["({}"], expected: false },
       { input: ["[({})]()"], expected: true },
       { input: ["[{}]]"], expected: false },
+      ...["()", "[]", "{}", "{{[()]}}", "([]{})[()]"].map(s => ({ input: [s], expected: true })),
+      ...[")", "}", "][", "{]", "[)", "[(])", "{[}]", "((()))(", "[(())]]"].map(s => ({ input: [s], expected: false })),
+      { input: ["(".repeat(5_000) + ")".repeat(5_000)], expected: true },
+      { input: ["[]".repeat(5_000)], expected: true },
+      { input: ["(".repeat(5_000) + ")".repeat(4_999) + "]"], expected: false },
+      { input: ["{".repeat(10_000)], expected: false },
     ],
   },
   {
@@ -146,6 +168,14 @@ export const problems = [
       { input: [[-6, -4, 0], -9], expected: -1 },
       { input: [[-6, -4, 0], 1], expected: -1 },
       { input: [[-9, -6, -2, 3, 4], -2], expected: 2 },
+      { input: [[0, 3], 0], expected: 0 },
+      { input: [[0, 3], 3], expected: 1 },
+      { input: [[0, 3], 1], expected: -1 },
+      { input: [[-4, -1, 1, 6], 1], expected: 2 },
+      { input: [[-4, -1, 1, 6], 0], expected: -1 },
+      ...[-10_000, 0, 9_998, 9_999, 10_000].map(target => ({
+        input: [evenNumbers, target], expected: evenNumbers.indexOf(target),
+      })),
     ],
   },
 ];
