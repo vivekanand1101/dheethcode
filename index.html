@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f0f0f0">
+  <title>Two Sum · Local Code</title>
+</head>
+<body>
+  <header class="topbar">
+    <div class="navigation">
+      <button id="home" type="button" class="brand" title="Dashboard" aria-label="Open dashboard">
+        <svg width="23" height="26" viewBox="0 0 26 30" fill="none" aria-hidden="true"><path d="M19 3 6.6 15.4" stroke="#1a1a1a" stroke-width="3.9" stroke-linecap="round"/><path d="m20 9-1.7-1.6a5.1 5.1 0 0 0-7.1 0l-7.3 7.4a5.1 5.1 0 0 0 0 7.2l4.8 4.7a5 5 0 0 0 7.1 0l2.4-2.4" stroke="#efa41e" stroke-width="3.9" stroke-linecap="round"/><path d="M10.9 17.6H24" stroke="#777" stroke-width="3.7" stroke-linecap="round"/></svg>
+      </button>
+      <span class="divider"></span>
+      <button id="library" class="library-button" type="button"><i data-icon="list"></i>Problem List</button>
+      <button id="prev" class="icon-button" type="button" aria-label="Previous problem" title="Previous problem"><i data-icon="left"></i></button>
+      <button id="next" class="icon-button" type="button" aria-label="Next problem" title="Next problem"><i data-icon="right"></i></button>
+    </div>
+    <div class="actions">
+      <button id="run" type="button" title="Run examples (Ctrl or Command + Enter)"><i data-icon="play"></i>Run</button>
+      <button id="submit" type="button" title="Submit (Ctrl or Command + Shift + Enter)"><i data-icon="upload"></i>Submit</button>
+    </div>
+    <div class="progress"><i data-icon="check"></i><span id="progress-label"></span></div>
+  </header>
+  <main class="workspace">
+    <section class="problem panel" aria-label="Problem">
+      <div class="tab-bar problem-tabs">
+        <button data-page="description" type="button"><i data-icon="doc"></i>Description</button>
+        <button data-page="editorial" type="button"><i data-icon="book"></i>Editorial</button>
+        <button data-page="solutions" type="button"><i data-icon="flask"></i>Solutions</button>
+        <button data-page="submissions" type="button"><i data-icon="clock"></i>Submissions</button>
+      </div>
+      <div id="problem" class="problem-content"></div>
+    </section>
+    <div id="column-resize" class="splitter vertical" role="separator" aria-label="Problem panel width" aria-orientation="vertical" tabindex="0" aria-valuemin="25" aria-valuemax="70" aria-valuenow="44"></div>
+    <div class="right-column">
+      <section class="editor-panel panel" aria-label="Python code editor">
+        <div class="panel-bar"><i data-icon="code"></i>Code</div>
+        <div class="editor-tools"><span>Python3</span><span id="save-status"></span></div>
+        <div id="editor"></div>
+        <div class="editor-footer"><span id="cursor"></span></div>
+      </section>
+      <div id="row-resize" class="splitter horizontal" role="separator" aria-label="Code panel height" aria-orientation="horizontal" tabindex="0" aria-valuemin="25" aria-valuemax="75" aria-valuenow="57"></div>
+      <section class="console panel" aria-label="Tests">
+        <div class="tab-bar console-tabs"><button id="cases-tab" type="button"><i data-icon="case"></i>Testcase</button><button id="results-tab" type="button"><i data-icon="terminal"></i>Test Result</button><span id="status" role="status" aria-live="polite"></span></div>
+        <div id="console-body"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
