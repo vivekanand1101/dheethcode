@@ -82,6 +82,25 @@ try {
   await linger(1800);
   const [sum, brackets] = problems;
   await choose(sum);
+  assert.equal(await page.getByRole('button', { name: 'Editorial', exact: true }).count(), 0);
+  await page.locator('#vim-toggle').click();
+  await page.locator('.cm-vim-panel').waitFor();
+  const editor = page.locator('.cm-content');
+  await page.keyboard.type('ggdd');
+  assert.doesNotMatch(await editor.innerText(), /class Solution:/);
+  await page.keyboard.press('u');
+  assert.match(await editor.innerText(), /class Solution:/);
+  await page.locator('#vim-toggle').click();
+  const clock = page.locator('#practice-clock');
+  await clock.getByRole('button', { name: /Practice timer/ }).click();
+  await clock.getByRole('button', { name: 'Start', exact: true }).click();
+  await page.waitForFunction(() => document.querySelector('[role="timer"]').textContent !== '00:00');
+  await clock.getByRole('button', { name: 'Pause' }).click();
+  await clock.getByRole('button', { name: 'Reset' }).click();
+  await clock.getByRole('button', { name: 'Countdown' }).click();
+  await clock.getByRole('spinbutton').fill('10');
+  await clock.getByRole('button', { name: 'Start', exact: true }).click();
+  await clock.getByRole('button', { name: /Practice timer/ }).click();
   await linger(1400);
   // This looks right on the first example and fails on other inputs.
   await enter('class Solution:\n    def twoSum(self, nums, target):\n        return [0, 1]');
@@ -130,6 +149,11 @@ try {
   assert.match(await page.locator('.ldb-progress-line').innerText(), /2 of 3 completed/);
   await linger(1800);
   await choose(sum);
+  await page.locator('#practice-clock .pc-trigger').click();
+  assert.equal(await page.getByRole('button', { name: 'Pause', exact: true }).count(), 1);
+  await page.getByRole('button', { name: 'Reset', exact: true }).click();
+  assert.equal(await page.getByRole('timer').innerText(), '10:00');
+  await page.locator('#practice-clock .pc-trigger').click();
   assert.match(await page.locator('.cm-content').innerText(), /needed = target - value/);
   await page.locator('[data-page="submissions"]').click();
   assert.equal(await page.locator('.submission-entry').count(), 2);

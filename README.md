@@ -4,6 +4,10 @@ Open **Local Code.app** on your Mac to practice Python 3 offline. The app starts
 
 The dashboard tracks solved questions, submissions, and consecutive local calendar days with at least one submission. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker and stops a case after three seconds.
 
+Enable **Vim** in the editor toolbar for modal editing. Open the clock in the problem toolbar to start a stopwatch or set a countdown. Your Vim preference and clock state are saved locally.
+
+The interface uses JavaScript, HTML, CSS, and CodeMirror inside an Electron Mac app. Pyodide runs Python submissions in a Web Worker.
+
 ## Included problems and verification
 
 | Problem | Submit cases | Exhaustive regression domain |
