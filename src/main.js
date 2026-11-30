@@ -1,3 +1,4 @@
+import logoUrl from '../desktop/icon.svg?url';
 import { basicSetup } from 'codemirror';
 import { indentUnit } from '@codemirror/language';
 import { python } from '@codemirror/lang-python';
@@ -31,6 +32,7 @@ document.querySelectorAll('[data-icon]').forEach(icon => {
   path.setAttribute('d', paths[icon.dataset.icon]);
   svg.append(path); icon.append(svg);
 });
+document.getElementById('app-icon').href = logoUrl;
 const storagePrefix = 'practice-room:';
 function read(key) {
   try { return localStorage.getItem(storagePrefix + key); } catch { return null; }
