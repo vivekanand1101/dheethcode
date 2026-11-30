@@ -1,0 +1,92 @@
+"""Build the offline example and constraint data from normal Practice question responses.
+
+Pass a directory of one JSON question object per file (content, exampleTestcaseList
+and questionFrontendId). Only the published input/output and constraint fields
+are retained. The app does not contact Practice.
+"""
+import argparse
+import html
+import json
+import re
+from pathlib import Path
+
+
+def plain(markup):
+    markup = re.sub(r'<sup>(.*?)</sup>', r'^\1', markup, flags=re.I | re.S)
+    markup = re.sub(r'<(?:br\s*/?|/p|/div|/pre|/li)>', '\n', markup, flags=re.I)
+    return html.unescape(re.sub(r'<[^>]+>', '', markup)).replace('\xa0', ' ')
+
+
+def json_values(text):
+    decoder = json.JSONDecoder()
+    while text.strip():
+        value, end = decoder.raw_decode(text.lstrip())
+        yield value
+        text = text.lstrip()[end:]
+
+
+def examples(q):
+    number = int(q['questionFrontendId'])
+    content = q['content']
+    main, _, tail = re.split(r'(<strong[^>]*>\s*Constraints\s*:?</strong>)', content, flags=re.I, maxsplit=1) if re.search(r'<strong[^>]*>\s*Constraints\s*:?</strong>',content,re.I) else (content, '', '')
+    constraints = []
+    for clause in re.findall(r'<li[^>]*>(.*?)</li>',tail.partition('</ul>')[0], re.I | re.S):
+        text = ' '.join(plain(clause).split()).replace('<=','≤').replace('>=','≥')
+        constraints.append(text)
+    outs = re.split(r'^[ \t]*Output\b[ \t]*:?[ \t]*', plain(main), flags=re.I | re.M)[1:]
+    inputs=q['exampleTestcaseList']
+    rows=[]
+    for i, raw in enumerate(inputs):
+        try:
+            args=list(json_values(raw))
+            output=outs[i].strip() if i<len(outs) else ''
+            expected=normalize(number,args,output,i)
+            if number == 160:
+                args = args[1:]
+            if number == 341:
+                # The public example spells out the consumer loop instead of a trace.
+                operations = ['NestedIterator']
+                arguments = [[args[0]]]
+                trace = [None]
+                for value in expected:
+                    operations += ['hasNext', 'next']
+                    arguments += [[], []]
+                    trace += [True, value]
+                args = [operations + ['hasNext'], arguments + [[]]]
+                expected = trace + [False]
+            rows.append(dict(input=args,expected=expected,label=f'Example {i+1}'))
+        except Exception as err:
+            raise ValueError(f'{number} {i+1}: {str(err)[:110]} | {raw[:130]} | {output[:130] if "output" in locals() else ""}') from err
+    return {'constraints':constraints, 'examples':rows}
+
+
+def normalize(n,args,output,i):
+    if n in (26,80):
+        from itertools import groupby
+        return [v for v,g in groupby(args[0]) for _ in range(min(1 if n==26 else 2,len(list(g))))]
+    if n==443:
+        from itertools import groupby
+        result=[]
+        for v,g in groupby(args[0]):
+            length=len(list(g))
+            result+=[v]+(list(str(length)) if length>1 else [])
+        return result
+    if n==142: return args[1] if args[1]!=-1 else None
+    if n==160: return args[0] or None
+    return json.JSONDecoder().raw_decode(output)[0]
+
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('directory',type=Path)
+    parser.add_argument('--output',type=Path,default=Path('src/bank/public.json'))
+    options=parser.parse_args()
+    bank={}
+    errors=[]
+    for path in sorted(options.directory.glob('*.json')):
+        q=json.loads(path.read_text())
+        try: bank[int(q['questionFrontendId'])]=examples(q)
+        except ValueError as err: errors.append(str(err))
+    print('\n'.join(errors))
+    print(f'{len(bank)} questions, {sum(len(v["examples"]) for v in bank.values())} examples, {len(errors)} to resolve')
+    options.output.write_text('{\n'+',\n'.join('  '+json.dumps(str(k))+': '+json.dumps(v,ensure_ascii=False,separators=(',',':')) for k,v in sorted(bank.items()))+'\n}\n')
