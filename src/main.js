@@ -97,6 +97,14 @@ function disclosure(label, text) {
   return details;
 }
 
+function pythonSource(source) {
+  const block = node('pre', source, 'solution-code');
+  import('./python-editor.js').then(({highlightSource}) => {
+    if (block.isConnected) highlightSource(block, source);
+  }).catch(() => { /* Keep the selectable plain text if the editor module is unavailable. */ });
+  return block;
+}
+
 function renderProblem() {
   const body = el('problem');
   document.querySelectorAll('[data-page]').forEach(button => {
@@ -132,7 +140,7 @@ function renderProblem() {
     }
     body.append(node('h2', 'Constraints:'), constraints);
   } else if (page === 'solutions') {
-    body.append(node('h1', 'Solutions'), node('h2', problem.title + ' · Python3'), node('pre', problem.solution, 'solution-code'));
+    body.append(node('h1', 'Solutions'), node('h2', problem.title + ' · Python3'), pythonSource(problem.solution));
   } else {
     body.append(node('h1', 'Submissions'));
     const history = submissions();
@@ -142,7 +150,12 @@ function renderProblem() {
       const row = node('summary', undefined, 'history-row');
       row.append(node('strong', item.label, item.accepted ? 'positive' : 'negative'),
         node('span', item.passed + ' / ' + item.total), node('small', new Date(item.at).toLocaleString()));
-      entry.append(row, node('pre', item.code ?? 'Source unavailable for this submission.', 'solution-code'));
+      entry.append(row);
+      entry.addEventListener('toggle', () => {
+        if (!entry.open || entry.childElementCount > 1) return;
+        entry.append(typeof item.code === 'string' ? pythonSource(item.code)
+          : node('p', 'Source unavailable for this submission.', 'empty-state'));
+      });
       body.append(entry);
     }
   }

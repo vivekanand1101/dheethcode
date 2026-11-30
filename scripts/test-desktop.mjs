@@ -157,6 +157,14 @@ try {
   assert.match(await page.locator('.cm-content').innerText(), /needed = target - value/);
   await page.locator('[data-page="submissions"]').click();
   assert.equal(await page.locator('.submission-entry').count(), 2);
+  assert.equal(await page.locator('.submission-entry pre').count(), 0);
+  const saved = page.locator('.submission-entry').first();
+  await saved.locator('summary').click();
+  await saved.locator('pre span').first().waitFor();
+  assert.equal(await saved.locator('pre').textContent(), sum.solution.trimEnd());
+  await page.locator('[data-page="solutions"]').click();
+  await page.locator('.solution-code span').first().waitFor();
+  assert.equal(await page.locator('.solution-code').textContent(), sum.solution);
   await page.locator('#library').click();
   await linger(1400);
   await close();

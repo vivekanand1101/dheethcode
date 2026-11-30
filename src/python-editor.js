@@ -1,12 +1,28 @@
 import { basicSetup } from 'codemirror';
-import { indentUnit } from '@codemirror/language';
-import { python } from '@codemirror/lang-python';
+import { defaultHighlightStyle, indentUnit } from '@codemirror/language';
+import { python, pythonLanguage } from '@codemirror/lang-python';
+import { highlightCode } from '@lezer/highlight';
 import { EditorView, keymap } from '@codemirror/view';
 import { Compartment, EditorState } from '@codemirror/state';
 import { indentWithTab } from '@codemirror/commands';
 import './vim.css';
 
 const el = id => document.getElementById(id);
+
+export function highlightSource(block, source) {
+  const fragment = document.createDocumentFragment();
+  highlightCode(source, pythonLanguage.parser.parse(source), defaultHighlightStyle, (text, classes) => {
+    if (classes) {
+      const token = document.createElement('span');
+      token.className = classes;
+      token.textContent = text;
+      fragment.append(token);
+    } else {
+      fragment.append(text);
+    }
+  }, () => fragment.append('\n'));
+  block.replaceChildren(fragment);
+}
 
 export function createEditor({read, save}) {
   let editor;

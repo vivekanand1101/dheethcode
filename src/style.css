@@ -84,7 +84,7 @@ i[data-icon=code],i[data-icon=case],i[data-icon=terminal] { color: #209656; }
 .data-label { display: block; color: #676767; font: 12px/1.4 var(--mono); margin-bottom: 6px; }
 pre { margin: 0; font: 13px/1.6 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .data-row pre, .solution-code { background: #f6f6f6; border-radius: 7px; padding: 9px 12px; max-height: 160px; overflow: auto; }
-.solution-code { max-height: none; }
+.solution-code { max-height: none; white-space: pre; overflow-wrap: normal; tab-size: 4; }
 .empty-state { font-size: 14px; color: var(--muted); }
 .summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 5px; padding-bottom: 15px; }
 .summary strong { font-size: 20px; } .summary > span { font-size: 12px; color: var(--muted); }
