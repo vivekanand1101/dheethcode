@@ -67,16 +67,22 @@ def run_case():
     return json.dumps(result, allow_nan=False)
 `
 
-let runtime
+let python
 
 self.onmessage = async ({ data }) => {
   try {
-    runtime ??= loadRuntime().then(python => {
-      python.runPython(harness)
-      return python
-    })
-    const python = await runtime
-    if (data.type === 'warm') return
+    if (data.type === 'init') {
+      const options = data.snapshot ? { _loadSnapshot: data.snapshot.arrayBuffer() } : { _makeSnapshot: data.capture };
+      python = await loadRuntime(options);
+      if (!data.snapshot) python.runPython(harness);
+      let snapshot;
+      if (data.capture) {
+        // Snapshot support is optional. The initialized interpreter remains usable.
+        try { snapshot = python.makeMemorySnapshot(); } catch {}
+      }
+      self.postMessage({ type: 'ready', snapshot }, snapshot ? [snapshot.buffer] : []);
+      return;
+    }
     python.globals.set('source', data.code)
     python.globals.set('method', data.method)
     python.globals.set('checker', data.checker)

@@ -6,7 +6,7 @@ import lockFile from 'pyodide/pyodide-lock.json';
 
 // The packaged HTML embeds each asset. Pyodide accepts an explicit stdlib URL
 // and lock file, but resolves its WASM by filename relative to indexURL.
-export async function loadRuntime() {
+export async function loadRuntime(options = {}) {
   const indexURL = 'https://runtime.invalid/';
   const fetchAsset = globalThis.fetch.bind(globalThis);
   await import(/* @vite-ignore */ interpreterUrl);
@@ -16,7 +16,7 @@ export async function loadRuntime() {
     return fetchAsset(url === indexURL + 'pyodide.asm.wasm' ? wasmUrl : resource, options);
   };
   try {
-    return await loadPyodide({ indexURL, stdLibURL: stdlibUrl, lockFileContents: lockFile });
+    return await loadPyodide({ ...options, indexURL, stdLibURL: stdlibUrl, lockFileContents: lockFile });
   } finally {
     globalThis.fetch = fetchAsset;
   }
