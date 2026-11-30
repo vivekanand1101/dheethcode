@@ -137,6 +137,8 @@ def random_list_pairs(head, original):
     indices = {id(node): i for i, node in enumerate(nodes)}
     if any(id(node) in indices for node in original):
         raise ValueError("The copy shares nodes with its input.")
+    if any(node.random is not None and id(node.random) not in indices for node in nodes):
+        raise ValueError("A random pointer leaves the copied list.")
     return [
         [node.val, indices[id(node.random)] if node.random is not None else None] for node in nodes
     ]

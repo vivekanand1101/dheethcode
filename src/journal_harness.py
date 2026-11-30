@@ -194,7 +194,7 @@ def invoke(namespace, number, method, args):
 
         found = solve(prefix_with_tail(a[:i]), prefix_with_tail(b[:j]))
         if found is not None and found is not shared:
-            raise ValueError("Expected an actual shared list node.")
+            raise ValueError("Return the first node shared by both lists.")
         return found.val if found is not None else None
     if number == 138:
         original = make_random_list(args[0])

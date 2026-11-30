@@ -41,6 +41,10 @@ class JudgeTests(unittest.TestCase):
         self.assertFalse(
             self.grade(160, "getIntersectionNode", false_copy, [[4], [4], 0, 0], 4)["passed"]
         )
+        later = "class Solution:\n def getIntersectionNode(self,a,b): return a.next"
+        wrong = self.grade(160, "getIntersectionNode", later, [[4, 4], [4, 4], 0, 0], 4)
+        self.assertFalse(wrong["passed"])
+        self.assertIn("first node", wrong["error"])
         cycle = "class Solution:\n def detectCycle(self,h): return h.next.next.next"
         self.assertTrue(self.grade(142, "detectCycle", cycle, [[1, 7, 7], 1], 1)["passed"])
 
@@ -60,6 +64,15 @@ class JudgeTests(unittest.TestCase):
                     inputs[0],
                 )["passed"]
             )
+
+        partial_graph = "class Solution:\n def cloneGraph(self,n): return Node(n.val, n.neighbors)"
+        graph = self.grade(133, "cloneGraph", partial_graph, [[[2], [1]]], [[2], [1]])
+        self.assertFalse(graph["passed"])
+        self.assertIn("shares nodes", graph["error"])
+        partial_list = "class Solution:\n def copyRandomList(self,n): return Node(n.val, random=n)"
+        random_list = self.grade(138, "copyRandomList", partial_list, [[[9, 0]]], [[9, 0]])
+        self.assertFalse(random_list["passed"])
+        self.assertIn("leaves the copied list", random_list["error"])
 
     def test_in_place_prefix_uses_length_and_mutated_prefix(self):
         inputs = [["a", "a", "b"]]
