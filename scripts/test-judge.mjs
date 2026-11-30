@@ -33,7 +33,7 @@ async function run(problem, code, cases = [problem.examples[0]]) {
   return page.evaluate(async (submission) => {
     const { judge } = await import('/src/runner.js');
     return judge(submission);
-  }, { problem: { method: problem.method, checker: problem.checker }, code, cases });
+  }, { problem: { number: problem.number, method: problem.method, checker: problem.checker }, code, cases });
 }
 
 for (const problem of problems) {
@@ -128,9 +128,9 @@ function* sequences(alphabet, length) {
 
 async function checkReference(problem, cases) {
   // Return only the failing index and error, even for 100,000-element fixtures.
-  const summary = await page.evaluate(async ({ method, checker, code, fixtures }) => {
+  const summary = await page.evaluate(async ({ number, method, checker, code, fixtures }) => {
     const { judge } = await import('/src/runner.js');
-    const { results, error } = await judge({ problem: { method, checker }, code, cases: JSON.parse(fixtures) });
+    const { results, error } = await judge({ problem: { number, method, checker }, code, cases: JSON.parse(fixtures) });
     const index = results.findIndex(({ passed, actual, expected }) => {
       if (!passed) return true;
       if (checker !== 'twoSum') return false;
@@ -138,7 +138,7 @@ async function checkReference(problem, cases) {
       return Math.min(i, j) !== expected[0] || Math.max(i, j) !== expected[1];
     });
     return { error, count: results.length, index, message: results[index]?.error };
-  }, { method: problem.method, checker: problem.checker, code: problem.solution, fixtures: JSON.stringify(cases) });
+  }, { number: problem.number, method: problem.method, checker: problem.checker, code: problem.solution, fixtures: JSON.stringify(cases) });
   assert.ifError(summary.error);
   assert.equal(summary.count, cases.length);
   assert.equal(summary.index, -1, `Failed fixture ${summary.index}: ${summary.message ?? 'wrong answer'}`);

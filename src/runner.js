@@ -137,7 +137,7 @@ export function judge({ code, problem, cases, onProgress, signal, referenceOutpu
             break
         }
       }
-      worker.postMessage({ code, method: problem.method, checker: problem.checker, cases, referenceOutput })
+      worker.postMessage({ code, number: problem.number, method: problem.method, checker: problem.checker, cases, referenceOutput })
     }).catch(error => finish(error.message || String(error)))
   })
 }
