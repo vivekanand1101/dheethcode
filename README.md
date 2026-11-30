@@ -28,6 +28,7 @@ On macOS, install Node.js 24.12+ and run `npm ci`. The Mac build requires Xcode 
 | `npm run dev` | Run the frontend with live reload |
 | `npm run build` | Generate the static site and a self-contained `dist/Local Code.html` |
 | `npm test` | Run the Python judge and dashboard suites with installed Google Chrome |
+| `node scripts/benchmark-desktop.mjs` | Measure fresh-process dashboard launch and Python Run latency on this Mac |
 | `npm run test:desktop` | Test the packaged Mac app offline, including quit and relaunch |
 | `npm run record` | Record the packaged app's end-to-end test to `artifacts/python-practice-walkthrough.mp4` |
 
