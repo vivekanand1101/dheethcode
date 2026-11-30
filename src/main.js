@@ -48,6 +48,7 @@ let problem = problems.find(item => item.id === read('active')) ?? problems[0];
 let selectedExample = 0;
 let activeTab = 'cases';
 let runCases = loadRunCases();
+const preparedCases = new WeakMap();
 let execution = null;
 let busy = false;
 let editor;
@@ -241,7 +242,9 @@ function renderCases(body) {
     input.spellcheck = false;
     input.disabled = busy;
     input.addEventListener('input', () => {
-      runCases[selectedExample][index] = input.value;
+      const fields = runCases[selectedExample];
+      fields[index] = input.value;
+      preparedCases.delete(fields);
       save('cases:' + problem.id, JSON.stringify(runCases));
     });
     row.append(node('span', param + ' =', 'data-label'), input);
@@ -251,6 +254,7 @@ function renderCases(body) {
 
 async function prepareCases() {
   const cases = runCases.map((fields, i) => {
+    if (preparedCases.has(fields)) return preparedCases.get(fields);
     const input = fields.map((text, j) => {
       try {
         return JSON.parse(text);
@@ -261,7 +265,8 @@ async function prepareCases() {
     });
     const reason = inputError(problem.id, input);
     if (reason) throw new Error('Case ' + (i + 1) + '. ' + reason);
-    const known = problem.examples.find(item => JSON.stringify(item.input) === JSON.stringify(input));
+    const key = JSON.stringify(input);
+    const known = problem.examples.find(item => JSON.stringify(item.input) === key);
     return {input, expected: known?.expected};
   });
   const custom = cases.filter(item => item.expected === undefined);
@@ -280,6 +285,7 @@ async function prepareCases() {
       item.expected = result.actual;
     }
   }
+  cases.forEach((item, i) => preparedCases.set(runCases[i], item));
   return cases;
 }
 
@@ -488,3 +494,6 @@ setupSplitter('column-resize', '.workspace', '--left-size', true);
 setupSplitter('row-resize', '.right-column', '--code-size', false);
 renderConsole();
 openLibrary();
+
+// Let the library paint before beginning the one-time local interpreter startup.
+requestAnimationFrame(() => setTimeout(warmPython, 0));
