@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { packager } from '@electron/packager';
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -19,7 +20,10 @@ try {
     icon: path.resolve('desktop/icon.icns'), overwrite: true, asar: true,
     prune: false, osxSign: false,
   });
-  console.log(path.join(destinations[0], 'Local Code.app'));
+  const bundle = path.join(destinations[0], 'Local Code.app');
+  execFileSync('codesign', ['--force', '--deep', '--sign', '-', bundle]);
+  execFileSync('codesign', ['--verify', '--deep', '--strict', bundle]);
+  console.log(bundle);
 } finally {
   await rm(dir, { recursive: true, force: true });
 }

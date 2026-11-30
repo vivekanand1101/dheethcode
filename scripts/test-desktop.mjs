@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { setTimeout as pause } from 'node:timers/promises';
+import { _electron as electron } from 'playwright-core';
+import { problems } from '../src/problems.js';
+
+const executablePath = path.resolve('release', 'Local Code-darwin-' + process.arch, 'Local Code.app/Contents/MacOS/Local Code');
+const temporary = await mkdtemp(path.join(tmpdir(), 'local-code-desktop-test-'));
+const videos = [];
+const errors = [];
+const externalRequests = [];
+const record = process.argv.includes('--record');
+const linger = milliseconds => record ? pause(milliseconds) : Promise.resolve();
+let app;
+let page;
+
+async function launch() {
+  const env = { ...process.env };
+  delete env.ELECTRON_RUN_AS_NODE;
+  app = await electron.launch({
+    env,
+    executablePath,
+    args: ['--user-data-dir=' + path.join(temporary, 'profile')],
+    offline: true,
+    ...(record ? { recordVideo: { dir: temporary, size: { width: 1360, height: 820 } } } : {}),
+  });
+  page = await app.firstWindow();
+  await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1360, 820));
+  page.setDefaultTimeout(15_000);
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('request', request => {
+    if (/^https?:/.test(request.url())) externalRequests.push(request.url());
+  });
+  await page.locator('.ldb-problem').first().waitFor();
+}
+
+async function close() {
+  const video = page.video();
+  await app.close();
+  app = null;
+  if (record) videos.push(await video.path());
+}
+
+async function choose(problem) {
+  await page.locator('.ldb-problem').filter({ hasText: problem.title }).click();
+  await page.getByRole('heading', { name: problem.number + '. ' + problem.title, exact: true }).waitFor();
+}
+
+async function enter(source) {
+  const editor = page.locator('.cm-content');
+  await editor.click();
+  await page.keyboard.press('Meta+a');
+  const lines = source.trimEnd().split('\n');
+  for (const [i, line] of lines.entries()) {
+    await page.keyboard.insertText((i ? '\n' : '') + line);
+    await linger(150);
+  }
+}
+
+async function grade(id, count, expectedPass) {
+  await page.locator('#' + id).click();
+  const summary = page.locator('.summary');
+  await summary.waitFor();
+  assert.equal(await summary.locator('strong').innerText() === 'Accepted' || await summary.evaluate(el => el.classList.contains('success')), expectedPass);
+  assert.match(await summary.innerText(), new RegExp('/ ' + count + ' passed'));
+  await linger(1600);
+}
+
+try {
+  await launch();
+  assert.equal(await page.locator('.ldb-streak').innerText(), '0 days');
+  await linger(1800);
+  const [sum, brackets] = problems;
+  await choose(sum);
+  await linger(1400);
+  // This looks right on the first example and fails on other inputs.
+  await enter('class Solution:\n    def twoSum(self, nums, target):\n        return [0, 1]');
+  await grade('submit', sum.examples.length + sum.tests.length, false);
+  await page.locator('.result-case[open]').first().scrollIntoViewIfNeeded();
+  await linger(1200);
+  await enter(sum.solution);
+  await grade('run', sum.examples.length, true);
+  await grade('submit', sum.examples.length + sum.tests.length, true);
+  await page.locator('[data-page="submissions"]').click();
+  assert.equal(await page.locator('.submission-entry').count(), 2);
+  await linger(1500);
+  await page.locator('#library').click();
+  assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
+  await page.getByRole('searchbox').fill('parentheses');
+  assert.equal(await page.locator('.ldb-problem').count(), 1);
+  await linger(800);
+  await choose(brackets);
+  await enter(brackets.solution);
+  await grade('run', brackets.examples.length, true);
+  await grade('submit', brackets.examples.length + brackets.tests.length, true);
+  await page.locator('#library').click();
+  assert.match(await page.locator('.ldb-progress-line').innerText(), /2 of 3 completed/);
+  assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
+  await page.locator('[data-view="submissions"]').click();
+  await linger(1800);
+  await close();
+
+  // Relaunch the installed bundle with the same isolated profile.
+  await launch();
+  assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
+  assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
+  assert.match(await page.locator('.ldb-progress-line').innerText(), /2 of 3 completed/);
+  await linger(1800);
+  await choose(sum);
+  assert.match(await page.locator('.cm-content').innerText(), /needed = target - value/);
+  await page.locator('[data-page="submissions"]').click();
+  assert.equal(await page.locator('.submission-entry').count(), 2);
+  await page.locator('#library').click();
+  await linger(1400);
+  await close();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(externalRequests, []);
+  if (record) {
+    const concatFile = path.join(temporary, 'clips.txt');
+    await writeFile(concatFile, videos.map(video => "file '" + video.replaceAll("'", "'\\''") + "'").join('\n'));
+    await mkdir('artifacts', { recursive: true });
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concatFile, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', 'artifacts/python-practice-walkthrough.mp4']);
+  }
+  console.log('Packaged macOS app passed offline dashboard, search, wrong answer, Run, Submit, streak, history, and persistence checks.');
+} finally {
+  if (app) await app.close();
+  await rm(temporary, { recursive: true, force: true });
+}
