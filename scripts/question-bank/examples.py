@@ -1,13 +1,13 @@
 """Build the offline example and constraint data from normal Practice question responses.
 
-Pass a directory of one JSON question object per file (content, exampleTestcaseList
-and questionFrontendId). Only the published input/output and constraint fields
-are retained. The app does not contact Practice.
+Pass a directory containing one JSON object per question with content, metaData
+and questionFrontendId. The bank keeps examples, constraints and argument types. The app does not contact Practice.
 """
 import argparse
 import html
 import json
 import re
+from itertools import groupby
 from pathlib import Path
 
 
@@ -29,7 +29,9 @@ def json_values(text):
 def examples(q):
     number = int(q['questionFrontendId'])
     content = q['content']
-    main, _, tail = re.split(r'(<strong[^>]*>\s*Constraints\s*:?</strong>)', content, flags=re.I, maxsplit=1) if re.search(r'<strong[^>]*>\s*Constraints\s*:?</strong>',content,re.I) else (content, '', '')
+    parts = re.split(r'<strong[^>]*>\s*Constraints\s*:?</strong>', content, flags=re.I, maxsplit=1)
+    main = parts[0]
+    tail = parts[1] if len(parts) > 1 else ''
     constraints = []
     for clause in re.findall(r'<li[^>]*>(.*?)</li>',tail.partition('</ul>')[0], re.I | re.S):
         text = ' '.join(plain(clause).split()).replace('<=','≤').replace('>=','≥')
@@ -41,7 +43,7 @@ def examples(q):
         try:
             args=list(json_values(raw))
             output=output.strip()
-            expected=normalize(number,args,output,i)
+            expected = normalize(number, args, output)
             if number == 160:
                 args = args[1:]
             if number == 341:
@@ -56,8 +58,8 @@ def examples(q):
                 args = [operations + ['hasNext'], arguments + [[]]]
                 expected = trace + [False]
             rows.append(dict(input=args,expected=expected,label=f'Example {i+1}'))
-        except Exception as err:
-            raise ValueError(f'{number} {i+1}: {str(err)[:110]} | {raw[:130]} | {output[:130] if "output" in locals() else ""}') from err
+        except (ValueError, IndexError) as err:
+            raise ValueError(f'Problem {number}, example {i + 1}: {err}') from err
     metadata = json.loads(q['metaData'])
     types = [entry['type'] for entry in metadata.get('params', [])]
     if 'classname' in metadata:
@@ -71,12 +73,14 @@ def examples(q):
     return {'constraints':constraints, 'examples':rows, 'inputTypes':overrides.get(number, types)}
 
 
-def normalize(n,args,output,i):
-    if n in (26,80):
-        from itertools import groupby
-        return [v for v,g in groupby(args[0]) for _ in range(min(1 if n==26 else 2,len(list(g))))]
-    if n==443:
-        from itertools import groupby
+def normalize(n, args, output):
+    if n in (26, 80):
+        limit = 1 if n == 26 else 2
+        prefix = []
+        for value, group in groupby(args[0]):
+            prefix.extend([value] * min(limit, len(list(group))))
+        return prefix
+    if n == 443:
         result=[]
         for v,g in groupby(args[0]):
             length=len(list(g))
@@ -98,6 +102,9 @@ if __name__=='__main__':
         q=json.loads(path.read_text())
         try: bank[int(q['questionFrontendId'])]=examples(q)
         except ValueError as err: errors.append(str(err))
-    print('\n'.join(errors))
+    if errors:
+        parser.exit(1, '\n'.join(errors) + '\n')
+    if not bank or any(not row['examples'] for row in bank.values()):
+        parser.error('Expected published examples for every input question.')
     print(f'{len(bank)} questions, {sum(len(v["examples"]) for v in bank.values())} examples, {len(errors)} to resolve')
     options.output.write_text('{\n'+',\n'.join('  '+json.dumps(str(k))+': '+json.dumps(v,ensure_ascii=False,separators=(',',':')) for k,v in sorted(bank.items()))+'\n}\n')
