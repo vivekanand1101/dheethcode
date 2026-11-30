@@ -14,13 +14,14 @@ from pathlib import Path
 def plain(markup):
     markup = re.sub(r'<sup>(.*?)</sup>', r'^\1', markup, flags=re.I | re.S)
     markup = re.sub(r'<(?:br\s*/?|/p|/div|/pre|/li)>', '\n', markup, flags=re.I)
-    return html.unescape(re.sub(r'<[^>]+>', '', markup)).replace('\xa0', ' ')
+    return html.unescape(re.sub(r'<[^>]+>', '', markup)).replace('\xa0', ' ').replace('\u200b', '')
 
 
 def json_values(text):
     decoder = json.JSONDecoder()
     while text.strip():
-        value, end = decoder.raw_decode(text.lstrip())
+        text = re.sub(r"^\s*,?\s*(?:[\w]+\s*=\s*)?", "", text)
+        value, end = decoder.raw_decode(text)
         yield value
         text = text.lstrip()[end:]
 
@@ -33,13 +34,13 @@ def examples(q):
     for clause in re.findall(r'<li[^>]*>(.*?)</li>',tail.partition('</ul>')[0], re.I | re.S):
         text = ' '.join(plain(clause).split()).replace('<=','≤').replace('>=','≥')
         constraints.append(text)
-    outs = re.split(r'^[ \t]*Output\b[ \t]*:?[ \t]*', plain(main), flags=re.I | re.M)[1:]
-    inputs=q['exampleTestcaseList']
+    blocks = re.split(r'^[ \t]*Input[ \t]*(?::|$)', plain(main), flags=re.I | re.M)[1:]
+    pairs = [re.split(r'^[ \t]*Output[ \t]*(?::|$)', block, flags=re.I | re.M, maxsplit=1) for block in blocks]
     rows=[]
-    for i, raw in enumerate(inputs):
+    for i, (raw, output) in enumerate(pairs):
         try:
             args=list(json_values(raw))
-            output=outs[i].strip() if i<len(outs) else ''
+            output=output.strip()
             expected=normalize(number,args,output,i)
             if number == 160:
                 args = args[1:]
