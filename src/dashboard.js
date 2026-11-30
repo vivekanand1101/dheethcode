@@ -146,7 +146,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   find('.ldb-streak').textContent = streak + (streak === 1 ? ' day' : ' days');
   const percent = problems.length ? Math.round(solved.size / problems.length * 100) : 0;
   find('.ldb-ring').style.setProperty('--solved', percent + '%');
-  find('.ldb-ring strong').textContent = percent + '%';
+  find('.ldb-ring strong').textContent = String(solved.size);
   find('.ldb-progress-line small').textContent = solved.size + ' of ' + problems.length + ' completed';
   calendar(find('.ldb-calendar'), counts, today);
   if (next) {

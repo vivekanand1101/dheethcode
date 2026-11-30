@@ -22,13 +22,15 @@
       <button id="run" type="button" title="Run examples (Ctrl or Command + Enter)"><i data-icon="play"></i>Run</button>
       <button id="submit" type="button" title="Submit (Ctrl or Command + Shift + Enter)"><i data-icon="upload"></i>Submit</button>
     </div>
-    <div class="progress"><i data-icon="check"></i><span id="progress-label"></span></div>
+    <div class="workspace-tools">
+      <div id="practice-clock"></div>
+      <div class="progress"><i data-icon="check"></i><span id="progress-label"></span></div>
+    </div>
   </header>
   <main class="workspace">
     <section class="problem panel" aria-label="Problem">
       <div class="tab-bar problem-tabs">
         <button data-page="description" type="button"><i data-icon="doc"></i>Description</button>
-        <button data-page="editorial" type="button"><i data-icon="book"></i>Editorial</button>
         <button data-page="solutions" type="button"><i data-icon="flask"></i>Solutions</button>
         <button data-page="submissions" type="button"><i data-icon="clock"></i>Submissions</button>
       </div>
@@ -38,7 +40,7 @@
     <div class="right-column">
       <section class="editor-panel panel" aria-label="Python code editor">
         <div class="panel-bar"><i data-icon="code"></i>Code</div>
-        <div class="editor-tools"><span>Python3</span><span id="save-status"></span></div>
+        <div class="editor-tools"><span>Python3</span><button id="vim-toggle" type="button" aria-pressed="false" title="Toggle Vim keybindings">Vim</button><span id="save-status"></span></div>
         <div id="editor"></div>
         <div class="editor-footer"><span id="cursor"></span></div>
       </section>

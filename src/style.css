@@ -27,7 +27,8 @@ i[data-icon] svg { width: 100%; height: 100%; fill: none; stroke: currentColor; 
 .actions button:hover { background: #d8d8d8; }
 .actions #run { border-radius: 6px 3px 3px 6px; }
 .actions #submit { border-radius: 3px 6px 6px 3px; color: #128143; }
-.progress { justify-self: end; gap: 5px; color: #666; font-size: 12px; }
+.workspace-tools { display: flex; justify-self: end; align-items: center; gap: 10px; }
+.progress { gap: 5px; color: #666; font-size: 12px; }
 .progress i { color: #1e9850; }
 .workspace { --left-size: 44%; display: grid; height: calc(100dvh - 56px); margin: 0 8px 8px; grid-template-columns: minmax(0,var(--left-size)) 8px minmax(0,1fr); }
 .panel { border: 1px solid var(--border); border-radius: 9px; background: white; min-height: 0; overflow: hidden; min-width: 0; }
