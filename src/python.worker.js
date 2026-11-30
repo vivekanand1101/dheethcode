@@ -55,13 +55,19 @@ def run_case():
     return json.dumps(result, allow_nan=False)
 `
 
+let runtime
+
 self.onmessage = async ({ data }) => {
   try {
-    const python = await loadRuntime()
+    runtime ??= loadRuntime().then(python => {
+      python.runPython(harness)
+      return python
+    })
+    const python = await runtime
+    if (data.type === 'warm') return
     python.globals.set('source', data.code)
     python.globals.set('method', data.method)
     python.globals.set('checker', data.checker)
-    python.runPython(harness)
 
     for (const [index, testCase] of data.cases.entries()) {
       self.postMessage({ type: 'start', index })

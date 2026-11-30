@@ -1,7 +1,30 @@
-import JudgeWorker from './python.worker.js?worker&inline'
+import JudgeWorker from '@python-worker'
 
 const loadTimeout = 90_000
 const caseTimeout = 3_000
+
+let spareWorker
+
+// Every submission gets an unused interpreter. Boot its successor while the
+// user is solving or reviewing results, without carrying Python state across runs.
+export function warmPython() {
+  if (spareWorker) return
+  try {
+    const worker = new JudgeWorker()
+    spareWorker = worker
+    const discard = () => {
+      if (spareWorker !== worker) return
+      spareWorker = undefined
+      worker.terminate()
+    }
+    worker.onerror = discard
+    worker.onmessage = ({ data }) => { if (data.type === 'error') discard() }
+    worker.postMessage({ type: 'warm' })
+  } catch {
+    // A foreground run reports initialization errors through the normal UI.
+    spareWorker = undefined
+  }
+}
 
 export function judge({ code, problem, cases, onProgress, signal }) {
   return new Promise((resolve) => {
@@ -11,7 +34,11 @@ export function judge({ code, problem, cases, onProgress, signal }) {
       return
     }
 
-    const worker = new JudgeWorker()
+    const worker = spareWorker ?? new JudgeWorker()
+    if (spareWorker) {
+      spareWorker = undefined
+      warmPython()
+    }
     let timer
     let currentCase
 

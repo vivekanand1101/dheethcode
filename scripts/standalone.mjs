@@ -1,14 +1,13 @@
-import { readFile, writeFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
+import { writeFile } from 'node:fs/promises';
+import { build } from 'vite';
 
-const directory = resolve('dist');
-const html = await readFile(resolve(directory, 'index.html'), 'utf8');
-const script = html.match(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/);
-const stylesheet = html.match(/<link\b[^>]*\brel="stylesheet"[^>]*\bhref="([^"]+)"[^>]*>/);
-if (!script || !stylesheet) throw new Error('Expected a bundled script and stylesheet');
-const js = await readFile(resolve(directory, script[1]), 'utf8');
-const css = await readFile(resolve(directory, stylesheet[1]), 'utf8');
+// The browser download embeds every resource, so file:// opens fully offline.
+// The regular dist build keeps the dashboard, editor, and interpreter separate.
+const { output } = await build({ mode: 'standalone', build: { write: false } });
+const html = output.find(item => item.fileName === 'index.html').source;
+const js = output.find(item => item.type === 'chunk' && item.isEntry).code;
+const css = output.find(item => item.fileName.endsWith('.css')).source;
 const standalone = html
-  .replace(script[0], () => '<script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script>')
-  .replace(stylesheet[0], () => '<style>' + css + '</style>');
-await writeFile(resolve(directory, 'Local Code.html'), standalone);
+  .replace(/<script\b[^>]*\bsrc="[^"]+"[^>]*><\/script>/, () => '<script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script>')
+  .replace(/<link\b[^>]*\brel="stylesheet"[^>]*>/, () => '<style>' + css + '</style>');
+await writeFile('dist/Local Code.html', standalone);

@@ -7,7 +7,8 @@ import path from 'node:path';
 const dir = await mkdtemp(path.join(tmpdir(), 'local-code-package-'));
 const manifest = JSON.parse(await readFile('package.json', 'utf8'));
 try {
-  await cp('dist/Local Code.html', path.join(dir, 'workspace.html'));
+  await cp('dist/index.html', path.join(dir, 'workspace.html'));
+  await cp('dist/assets', path.join(dir, 'assets'), { recursive: true });
   await cp('desktop/main.cjs', path.join(dir, 'main.cjs'));
   await writeFile(path.join(dir, 'package.json'), JSON.stringify({
     name: 'local-code', productName: 'Local Code',

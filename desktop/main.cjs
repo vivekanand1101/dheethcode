@@ -34,12 +34,27 @@ function createWindow() {
   window.loadURL('practice://local/');
 }
 
+const assetTypes = {
+  '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
+  '.wasm': 'application/wasm', '.zip': 'application/zip', '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2', '.png': 'image/png', '.json': 'application/json',
+};
+
 app.whenReady().then(() => {
-  // A stable origin keeps drafts and activity when the .app bundle moves.
+  // Serve the local build under the same origin as the single-file release.
   protocol.handle('practice', async request => {
-    if (request.url !== 'practice://local/') return new Response(null, { status: 404 });
-    const html = await readFile(path.join(__dirname, 'workspace.html'));
-    return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+    const { host, pathname } = new URL(request.url);
+    if (host !== 'local') return new Response(null, { status: 404 });
+    const asset = /^\/assets\/([\w.-]+)$/.exec(pathname);
+    const type = asset && assetTypes[path.extname(asset[1])];
+    if (pathname !== '/' && !type) return new Response(null, { status: 404 });
+    const file = type ? path.join(__dirname, 'assets', asset[1]) : path.join(__dirname, 'workspace.html');
+    try {
+      return new Response(await readFile(file), { headers: { 'Content-Type': type || 'text/html; charset=utf-8' } });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return new Response(null, { status: 404 });
+    }
   });
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { role: 'appMenu' }, { role: 'editMenu' },
