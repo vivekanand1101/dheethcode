@@ -15,8 +15,15 @@ The interface uses JavaScript, HTML, CSS, and CodeMirror inside an Electron Mac 
 | Two Sum | 18 | 1,585 unique-pair inputs from lists of length 2–4 with values −2 through 2 |
 | Valid Parentheses | 28 | All 55,986 bracket strings of lengths 1–6 |
 | Binary Search | 19 | All 127 nonempty subsets of −3 through 3 against nine targets, for 1,143 cases |
+| Daily Temperatures | 13 | All 9,840 lists of lengths 1–8 using 30, 65, and 100 degrees |
 
-The Submit suites include 10,000-element or 10,000-character boundaries. Regression tests verify reference solutions using independent pair enumeration, bracket reduction, and linear search. Problem data and reference code live in `src/problems.js`.
+The first three Submit suites include 10,000-element or 10,000-character boundaries. Regression tests verify their reference solutions using independent pair enumeration, bracket reduction, and linear search. The problem catalog lives in `src/problems.js`.
+
+### Daily Temperatures coverage
+
+The 13 Submit cases include the three public examples, four original cases derived from the accepted Revision 3 journal entry, and six additional fixtures. Journal-derived cases exercise equal readings, comparing against a stored index’s temperature, resolving multiple earlier days with distinct waits, and a 100,000-day nonincreasing series. The additional fixtures include a 99,999-day wait for a final warmer day. The app builds the two maximum-length fixtures on first use and reuses them for later submissions. Public examples · [Fixtures and journal reference solution](src/daily-temperatures.js)
+
+For each list in the bounded exhaustive domain, a brute-force scan looks forward from every day to find the first warmer reading. A separate oracle scans backward and tracks the nearest occurrence of each possible temperature. This second check scales to the two 100,000-day Submit cases. [Regression tests](scripts/test-judge.mjs)
 
 ## Build and test
 

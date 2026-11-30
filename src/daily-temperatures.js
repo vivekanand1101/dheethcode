@@ -1,9 +1,6 @@
 // Journal source: coding-prep-journal/solutions/stack_queue/19_0739_daily_temperatures.md
 // The reference is the accepted Revision 3 variant, including its variable names.
-const days = 100_000;
-const nonincreasing = Array.from({ length: days }, (_, i) => 100 - Math.floor(i * 71 / days));
-const lateHeat = Array(days).fill(30);
-lateHeat[days - 1] = 100;
+let submitCases;
 
 export const dailyTemperatures = {
   id: 'daily-temperatures',
@@ -49,7 +46,18 @@ export const dailyTemperatures = {
     { input: [[30, 40, 50, 60]], expected: [1, 1, 1, 0] },
     { input: [[30, 60, 90]], expected: [1, 1, 0] },
   ],
-  tests: [
+  get tests() {
+    submitCases ??= makeSubmitCases();
+    return submitCases;
+  },
+};
+
+function makeSubmitCases() {
+  const days = 100_000;
+  const nonincreasing = Array.from({ length: days }, (_, i) => 100 - Math.floor(i * 71 / days));
+  const lateHeat = Array(days).fill(30);
+  lateHeat[days - 1] = 100;
+  return [
     // Constructed from the journal observations. The journal describes behaviors
     // and a past bug, so these concrete inputs and outputs are original fixtures.
     // Equal days stay pending. One strictly warmer day resolves all three.
@@ -70,5 +78,5 @@ export const dailyTemperatures = {
     { input: [[31, 30, 31]], expected: [0, 1, 0] },
     { input: [[40, 50, 30, 60, 70]], expected: [1, 2, 1, 1, 0] },
     { input: [lateHeat], expected: Array.from({ length: days }, (_, i) => days - i - 1) },
-  ],
-};
+  ];
+}
