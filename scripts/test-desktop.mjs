@@ -126,7 +126,7 @@ try {
   await linger(1500);
   await page.locator('#library').click();
   assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
-  await page.getByRole('searchbox').fill('parentheses');
+  await page.getByRole('searchbox').fill('20 Valid Parentheses');
   assert.equal(await page.locator('.ldb-problem').count(), 1);
   await linger(800);
   await choose(brackets);

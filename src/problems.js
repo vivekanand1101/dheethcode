@@ -1,3 +1,7 @@
+import catalog from './bank/catalog.json' with { type: 'json' };
+import published from './bank/public.json' with { type: 'json' };
+import statements from './bank/statements.json' with { type: 'json' };
+import edges from './bank/edges.json' with { type: 'json' };
 import { dailyTemperatures } from './daily-temperatures.js';
 
 const maxLength = 10_000;
@@ -6,7 +10,7 @@ largePairInput[maxLength - 2] = -2;
 largePairInput[maxLength - 1] = 2;
 const evenNumbers = Array.from({ length: maxLength }, (_, i) => 2 * i - 10_000);
 
-export const problems = [
+const originals = [
   {
     id: "two-sum",
     number: 1,
@@ -181,4 +185,41 @@ export const problems = [
     ],
   },
   dailyTemperatures,
+];
+
+const byNumber = new Map(catalog.map(item => [item.number, item]));
+const originalsByNumber = new Set(originals.map(item => item.number));
+
+// Keep installed drafts, saved custom Run cases and the original problem order.
+// Additional official examples appear in the description and are graded on Submit.
+function includeJournal(original) {
+  const journal = byNumber.get(original.number);
+  if (!journal) return original;
+  const official = published[original.number];
+  const priorInputs = new Set(original.examples.map(item => JSON.stringify(item.input)));
+  const extra = official.examples.filter(item => !priorInputs.has(JSON.stringify(item.input)));
+  return {
+    id: original.id, number: original.number, title: original.title,
+    difficulty: original.difficulty, category: original.category,
+    description: original.description, constraints: original.constraints,
+    starter: original.starter, method: original.method, params: original.params,
+    checker: original.checker, hint: original.hint, solution: journal.solution,
+    examples: original.examples, explanations: original.explanations,
+    publishedExamples: official.examples,
+    provenance: journal.provenance,
+    get tests() { return [...original.tests, ...extra, ...edges[original.number]]; },
+  };
+}
+
+export const problems = [
+  ...originals.map(includeJournal),
+  ...catalog.filter(item => !originalsByNumber.has(item.number)).map(item => {
+    const official = published[item.number];
+    return {
+      ...item, ...official,
+      category: item.category === 'Stacks & Queues' ? 'Stacks' : item.category,
+      description: statements[item.number] ?? item.description,
+      get tests() { return [...item.tests, ...edges[item.number]]; },
+    };
+  }),
 ];

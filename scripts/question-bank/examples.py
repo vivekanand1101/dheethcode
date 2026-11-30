@@ -58,7 +58,17 @@ def examples(q):
             rows.append(dict(input=args,expected=expected,label=f'Example {i+1}'))
         except Exception as err:
             raise ValueError(f'{number} {i+1}: {str(err)[:110]} | {raw[:130]} | {output[:130] if "output" in locals() else ""}') from err
-    return {'constraints':constraints, 'examples':rows}
+    metadata = json.loads(q['metaData'])
+    types = [entry['type'] for entry in metadata.get('params', [])]
+    if 'classname' in metadata:
+        types = ['string[]', 'arguments']
+    overrides = {
+        133: ['integer[][]'], 138: ['pointers'], 141: ['integer[]', 'integer'],
+        142: ['integer[]', 'integer'], 160: ['integer[]', 'integer[]', 'integer', 'integer'],
+        235: ['TreeNode', 'integer', 'integer'], 236: ['TreeNode', 'integer', 'integer'],
+        278: ['integer', 'integer'], 284: ['string[]', 'arguments'], 297: ['TreeNode'], 341: ['string[]', 'arguments'], 470: ['integer'],
+    }
+    return {'constraints':constraints, 'examples':rows, 'inputTypes':overrides.get(number, types)}
 
 
 def normalize(n,args,output,i):

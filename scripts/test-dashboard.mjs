@@ -124,12 +124,12 @@ test('saved problem statuses survive reload and drive status, topic and search f
   assert.match(await rows.innerText(), /Valid Parentheses/);
   await status.selectOption('Todo');
   assert.equal(await rows.count(), problems.length - 2);
-  assert.equal(await rows.filter({ hasText: 'Binary Search' }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: '704. Binary Search, Todo, Easy', exact: true }).count(), 1);
   await status.selectOption('');
   await page.getByRole('button', { name: /^Stacks/ }).click();
   assert.equal(await rows.count(), problems.filter(p => p.category === 'Stacks').length);
   assert.equal(await rows.filter({ hasText: 'Daily Temperatures' }).count(), 1);
-  await page.getByRole('searchbox').fill('two');
+  await page.getByRole('searchbox').fill('no-matching-problem');
   assert.equal(await rows.count(), 0);
   await page.getByRole('button', { name: 'Clear filters' }).click();
   assert.equal(await rows.count(), problems.length);

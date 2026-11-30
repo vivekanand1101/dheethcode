@@ -1,3 +1,4 @@
+import referenceLicense from './bank/walkccc-LICENSE.txt?raw';
 import logoUrl from '../desktop/icon.svg?url';
 import { initClock } from './practice-clock.js';
 import { problems } from './problems.js';
@@ -120,7 +121,8 @@ function renderProblem() {
     body.append(node('h1', problem.number + '. ' + problem.title), tags);
     const sentences = problem.description.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [problem.description];
     sentences.forEach(sentence => body.append(prose(sentence.trim())));
-    problem.examples.forEach((example, index) => {
+    const shownExamples = problem.publishedExamples ?? problem.examples;
+    shownExamples.forEach((example, index) => {
       const sample = node('div', undefined, 'sample');
       const labelLine = (label, value) => {
         const line = node('div');
@@ -129,7 +131,8 @@ function renderProblem() {
       };
       sample.append(labelLine('Input', inputText(example.input).split('\n').join(', ')),
         labelLine('Output', display(example.expected)));
-      if (problem.explanations?.[index]) sample.append(labelLine('Explanation', problem.explanations[index]));
+      const originalIndex = problem.examples.findIndex(item => JSON.stringify(item.input) === JSON.stringify(example.input));
+      if (problem.explanations?.[originalIndex]) sample.append(labelLine('Explanation', problem.explanations[originalIndex]));
       body.append(node('h2', 'Example ' + (index + 1) + ':'), sample);
     });
     const constraints = node('ul', undefined, 'constraints');
@@ -142,6 +145,14 @@ function renderProblem() {
     body.append(node('h2', 'Constraints:'), constraints);
   } else if (page === 'solutions') {
     body.append(node('h1', 'Solutions'), node('h2', problem.title + ' · Python3'), pythonSource(problem.solution));
+    const reference = problem.provenance?.reference;
+    if (reference?.kind === 'journal') {
+      body.append(disclosure('Journal reference', reference.file + ' · ' + reference.section));
+    } else if (reference?.kind === 'walkccc') {
+      body.append(disclosure('Reference source and license', reference.url + '\n\n' + referenceLicense));
+    } else if (reference) {
+      body.append(node('p', 'Reference implementation by Local Code.', 'statement'));
+    }
   } else {
     body.append(node('h1', 'Submissions'));
     const history = submissions();
@@ -263,7 +274,7 @@ async function prepareCases() {
         throw new Error('Case ' + (i + 1) + ' needs a valid ' + problem.params[j] + ' value, for example ' + example + '.');
       }
     });
-    const reason = inputError(problem.id, input);
+    const reason = inputError(problem, input);
     if (reason) throw new Error('Case ' + (i + 1) + '. ' + reason);
     const key = JSON.stringify(input);
     const known = problem.examples.find(item => JSON.stringify(item.input) === key);
