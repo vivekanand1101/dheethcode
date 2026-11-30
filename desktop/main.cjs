@@ -19,6 +19,7 @@ protocol.registerSchemesAsPrivileged([{
 
 function createWindow() {
   const window = new BrowserWindow({
+    fullscreen: true,
     width: 1390,
     height: 900,
     minWidth: 760,
