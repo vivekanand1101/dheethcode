@@ -1,0 +1,13 @@
+.editor-tools #vim-toggle {
+  margin-left: 10px;
+  margin-right: auto;
+  padding: 2px 7px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.editor-tools #vim-toggle:hover { background: #eee; }
+.editor-tools #vim-toggle[aria-pressed=true] { background: #ebf7ef; border-color: #b4ddbf; color: #236f3d; }
+#editor .cm-vim-panel { font: 12px/1.5 var(--mono); padding: 2px 8px; }

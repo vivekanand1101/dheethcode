@@ -1,12 +1,7 @@
 import logoUrl from '../desktop/icon.svg?url';
-import { basicSetup } from 'codemirror';
-import { indentUnit } from '@codemirror/language';
-import { python } from '@codemirror/lang-python';
-import { EditorView, keymap } from '@codemirror/view';
-import { EditorState } from '@codemirror/state';
-import { indentWithTab } from '@codemirror/commands';
+import { initClock } from './practice-clock.js';
 import { problems } from './problems.js';
-import { judge } from './runner.js';
+import { judge, warmPython } from './runner.js';
 import { inputError } from './validate-input.js';
 import { showDashboard, hideDashboard } from './dashboard.js';
 import './style.css';
@@ -56,6 +51,8 @@ let runCases = loadRunCases();
 let execution = null;
 let busy = false;
 let editor;
+let editorLoading;
+let clockInitialized = false;
 let page = 'description';
 const solved = new Set(problems.filter(item => read('solved:' + item.id) === 'yes').map(item => item.id));
 
@@ -109,7 +106,7 @@ function renderProblem() {
   if (page === 'description') {
     const tags = node('div', undefined, 'tags');
     tags.append(badge(problem.difficulty, 'difficulty'), disclosure('Topics', problem.category),
-      disclosure('Hint', problem.editorial.split('. ')[0] + '.'));
+      disclosure('Hint', problem.hint));
     if (solved.has(problem.id)) tags.append(badge('Solved', 'solved'));
     body.append(node('h1', problem.number + '. ' + problem.title), tags);
     const sentences = problem.description.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [problem.description];
@@ -134,8 +131,6 @@ function renderProblem() {
       constraints.append(line);
     }
     body.append(node('h2', 'Constraints:'), constraints);
-  } else if (page === 'editorial') {
-    body.append(node('h1', 'Editorial'), node('h2', problem.title), node('p', problem.editorial, 'statement'));
   } else if (page === 'solutions') {
     body.append(node('h1', 'Solutions'), node('h2', problem.title + ' · Python3'), node('pre', problem.solution, 'solution-code'));
   } else {
@@ -155,32 +150,24 @@ function renderProblem() {
   document.title = problem.title + ' · Local Code';
 }
 
-function cursorLabel(state) {
-  const pos = state.selection.main.head;
-  const line = state.doc.lineAt(pos);
-  el('cursor').textContent = 'Ln ' + line.number + ', Col ' + (pos - line.from + 1);
-}
-
 function renderEditor() {
-  const code = read('draft:' + problem.id) ?? problem.starter;
-  const state = EditorState.create({
-    doc: code,
-    extensions: [
-      basicSetup, python(), indentUnit.of('    '), EditorState.tabSize.of(4), keymap.of([indentWithTab]),
-      EditorView.contentAttributes.of({'aria-label': 'Python solution', spellcheck: 'false'}),
-      EditorView.updateListener.of(update => {
-        if (update.selectionSet || update.docChanged) cursorLabel(update.state);
-        if (update.docChanged) {
-          const saved = save('draft:' + problem.id, update.state.doc.toString());
-          el('save-status').textContent = saved ? 'Draft saved' : 'Draft in memory';
-        }
-      }),
-    ],
+  if (editor) {
+    editor.setProblem(problem);
+    return;
+  }
+  if (editorLoading) return;
+  el('save-status').textContent = 'Loading editor…';
+  el('vim-toggle').disabled = true;
+  el('run').disabled = el('submit').disabled = true;
+  editorLoading = import('./python-editor.js').then(({createEditor}) => {
+    el('vim-toggle').disabled = false;
+    editor = createEditor({read, save});
+    editor.setProblem(problem);
+    el('run').disabled = el('submit').disabled = false;
+  }).catch(() => {
+    editorLoading = undefined;
+    el('save-status').textContent = 'Could not load the editor. Reopen this problem to retry.';
   });
-  if (editor) editor.setState(state);
-  else editor = new EditorView({state, parent: el('editor')});
-  cursorLabel(state);
-  el('save-status').textContent = read('draft:' + problem.id) === null ? '' : 'Draft saved';
 }
 
 function loadRunCases() {
@@ -324,10 +311,11 @@ function renderConsole() {
 }
 
 async function execute(mode) {
-  if (busy) return;
+  if (!editor) await editorLoading;
+  if (busy || !editor || dashboardOpen) return;
   busy = true;
   el('run').disabled = el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = true;
-  const code = editor.state.doc.toString();
+  const code = editor.code();
   let cases = [...problem.examples, ...problem.tests];
   execution = null;
   activeTab = 'results';
@@ -415,7 +403,13 @@ function openLibrary() {
       selectProblem(selection);
     }
     document.title = selection.title + ' · Local Code';
-    editor.requestMeasure();
+    if (!editor) renderEditor();
+    warmPython();
+    if (!clockInitialized) {
+      initClock(el('practice-clock'));
+      clockInitialized = true;
+    }
+    editor?.measure();
     hideDashboard();
     dashboardOpen = false;
   }});
@@ -475,7 +469,5 @@ function setupSplitter(id, parentSelector, variable, vertical) {
 }
 setupSplitter('column-resize', '.workspace', '--left-size', true);
 setupSplitter('row-resize', '.right-column', '--code-size', false);
-renderProblem();
-renderEditor();
 renderConsole();
 openLibrary();
