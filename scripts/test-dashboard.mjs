@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
+import { problems } from '../src/problems.js';
 
 let server, browser, page, origin;
 const today = '2026-12-01T00:30:00+05:30';
@@ -109,7 +110,7 @@ test('saved problem statuses survive reload and drive status, topic and search f
     await page.getByRole('button', { name: '1. Two Sum, Solved, Easy', exact: true }).waitFor();
     await page.getByRole('button', { name: '20. Valid Parentheses, Attempted, Easy', exact: true }).waitFor();
     await page.getByRole('button', { name: '704. Binary Search, Todo, Easy', exact: true }).waitFor();
-    await page.getByText('1 of 3 completed', { exact: true }).waitFor();
+    await page.getByText(`1 of ${problems.length} completed`, { exact: true }).waitFor();
     assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
   }
 
@@ -122,16 +123,16 @@ test('saved problem statuses survive reload and drive status, topic and search f
   assert.equal(await rows.count(), 1);
   assert.match(await rows.innerText(), /Valid Parentheses/);
   await status.selectOption('Todo');
-  assert.equal(await rows.count(), 1);
-  assert.match(await rows.innerText(), /Binary Search/);
+  assert.equal(await rows.count(), problems.length - 2);
+  assert.equal(await rows.filter({ hasText: 'Binary Search' }).count(), 1);
   await status.selectOption('');
   await page.getByRole('button', { name: /^Stacks/ }).click();
-  assert.equal(await rows.count(), 1);
-  assert.match(await rows.innerText(), /Valid Parentheses/);
+  assert.equal(await rows.count(), problems.filter(p => p.category === 'Stacks').length);
+  assert.equal(await rows.filter({ hasText: 'Daily Temperatures' }).count(), 1);
   await page.getByRole('searchbox').fill('two');
   assert.equal(await rows.count(), 0);
   await page.getByRole('button', { name: 'Clear filters' }).click();
-  assert.equal(await rows.count(), 3);
+  assert.equal(await rows.count(), problems.length);
   await page.getByRole('searchbox').fill(' 704 ');
   assert.match(await rows.innerText(), /Binary Search/);
   await page.getByRole('button', { name: 'Solved', exact: true }).click();
