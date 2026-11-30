@@ -24,7 +24,7 @@ export const problems = [
         pass
 `,
     checker: "twoSum",
-    editorial: "Scan the list once and keep a dictionary mapping each earlier value to its index. For each value, look up the amount needed to reach the target. Check before inserting the current value so the two indices are always distinct. This takes O(n) time on average and O(n) extra space.",
+    hint: "Scan the list once and keep a dictionary mapping each earlier value to its index.",
     solution: `class Solution:
     def twoSum(self, nums: list[int], target: int) -> list[int]:
         seen = {}
@@ -80,7 +80,7 @@ export const problems = [
         pass
 `,
     checker: "equal",
-    editorial: "Push each opening bracket onto a stack. A closing bracket must match the most recent opening bracket, so check the top of the stack and pop it. An empty stack at the end means every pair was closed. This takes O(n) time and O(n) extra space.",
+    hint: "Push each opening bracket onto a stack.",
     solution: `class Solution:
     def isValid(self, s: str) -> bool:
         opening_for = {")": "(", "]": "[", "}": "{"}
@@ -138,7 +138,7 @@ export const problems = [
         pass
 `,
     checker: "equal",
-    editorial: "Keep an inclusive interval of indices where the target could be. Compare its middle value with the target and discard the half that the sorted order rules out. Return the index on a match, or -1 once the interval is empty. Each step halves the interval, giving O(log n) time and O(1) extra space.",
+    hint: "Keep an inclusive interval of indices where the target could be.",
     solution: `class Solution:
     def search(self, nums: list[int], target: int) -> int:
         left, right = 0, len(nums) - 1
