@@ -329,7 +329,7 @@ async function execute(mode) {
   busy = true;
   el('run').disabled = el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = true;
   const code = editor.code();
-  let cases = [...problem.examples, ...problem.tests];
+  let cases = mode === 'submit' ? [...problem.examples, ...problem.tests] : [];
   execution = null;
   activeTab = 'results';
   el('status').textContent = 'Starting Python…';
