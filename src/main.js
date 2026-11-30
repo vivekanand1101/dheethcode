@@ -1,4 +1,5 @@
 import { basicSetup } from 'codemirror';
+import { indentUnit } from '@codemirror/language';
 import { python } from '@codemirror/lang-python';
 import { EditorView, keymap } from '@codemirror/view';
 import { EditorState } from '@codemirror/state';
@@ -48,6 +49,7 @@ const resultsTab = el('results-tab');
 let problem = problems.find(item => item.id === read('active')) ?? problems[0];
 let selectedExample = 0;
 let activeTab = 'cases';
+let runCases = loadRunCases();
 let execution = null;
 let busy = false;
 let editor;
@@ -61,6 +63,7 @@ function display(value) {
   if (value === undefined || value === null) return 'None';
   if (typeof value === 'boolean') return value ? 'True' : 'False';
   if (Array.isArray(value)) return '[' + value.slice(0, 200).map(display).join(', ') + (value.length > 200 ? ', … (' + value.length + ' items)' : '') + ']';
+  if (typeof value === 'string' && value.length > 1200) return JSON.stringify(value.slice(0, 1200)) + ' … (' + value.length + ' characters)';
   return JSON.stringify(value);
 }
 function inputText(input) {
@@ -79,6 +82,21 @@ function submissions(problemId = problem.id) {
   } catch { return []; }
 }
 
+function prose(text) {
+  const paragraph = node('p', undefined, 'statement');
+  const terms = new Set([...problem.params, 'True', 'False']);
+  for (const word of text.split(/(\b\w+\b)/)) {
+    paragraph.append(terms.has(word) ? node('code', word) : document.createTextNode(word));
+  }
+  return paragraph;
+}
+
+function disclosure(label, text) {
+  const details = node('details', undefined, 'problem-disclosure');
+  details.append(node('summary', label), node('div', text, 'chip-content'));
+  return details;
+}
+
 function renderProblem() {
   const body = el('problem');
   document.querySelectorAll('[data-page]').forEach(button => {
@@ -87,9 +105,12 @@ function renderProblem() {
   body.replaceChildren();
   if (page === 'description') {
     const tags = node('div', undefined, 'tags');
-    tags.append(badge(problem.difficulty, 'difficulty'), badge(problem.category, 'category'));
+    tags.append(badge(problem.difficulty, 'difficulty'), disclosure('Topics', problem.category),
+      disclosure('Hint', problem.editorial.split('. ')[0] + '.'));
     if (solved.has(problem.id)) tags.append(badge('Solved', 'solved'));
-    body.append(node('h1', problem.number + '. ' + problem.title), tags, node('p', problem.description, 'statement'));
+    body.append(node('h1', problem.number + '. ' + problem.title), tags);
+    const sentences = problem.description.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [problem.description];
+    sentences.forEach(sentence => body.append(prose(sentence.trim())));
     problem.examples.forEach((example, index) => {
       const sample = node('div', undefined, 'sample');
       const labelLine = (label, value) => {
@@ -103,7 +124,12 @@ function renderProblem() {
       body.append(node('h2', 'Example ' + (index + 1) + ':'), sample);
     });
     const constraints = node('ul', undefined, 'constraints');
-    for (const constraint of problem.constraints) constraints.append(node('li', constraint));
+    for (const constraint of problem.constraints) {
+      const line = node('li');
+      if (constraint.includes('≤')) line.append(node('code', constraint));
+      else line.append(...prose(constraint).childNodes);
+      constraints.append(line);
+    }
     body.append(node('h2', 'Constraints:'), constraints);
   } else if (page === 'editorial') {
     body.append(node('h1', 'Editorial'), node('h2', problem.title), node('p', problem.editorial, 'statement'));
@@ -114,10 +140,12 @@ function renderProblem() {
     const history = submissions();
     if (!history.length) body.append(node('p', 'Your submissions for this problem will appear here.', 'empty-state'));
     for (const item of history) {
-      const row = node('div', undefined, 'history-row');
+      const entry = node('details', undefined, 'submission-entry');
+      const row = node('summary', undefined, 'history-row');
       row.append(node('strong', item.label, item.accepted ? 'positive' : 'negative'),
         node('span', item.passed + ' / ' + item.total), node('small', new Date(item.at).toLocaleString()));
-      body.append(row);
+      entry.append(row, node('pre', item.code ?? 'Source unavailable for this submission.', 'solution-code'));
+      body.append(entry);
     }
   }
   el('progress-label').textContent = solved.size + ' / ' + problems.length + ' solved';
@@ -135,7 +163,7 @@ function renderEditor() {
   const state = EditorState.create({
     doc: code,
     extensions: [
-      basicSetup, python(), keymap.of([indentWithTab]),
+      basicSetup, python(), indentUnit.of('    '), EditorState.tabSize.of(4), keymap.of([indentWithTab]),
       EditorView.contentAttributes.of({'aria-label': 'Python solution', spellcheck: 'false'}),
       EditorView.updateListener.of(update => {
         if (update.selectionSet || update.docChanged) cursorLabel(update.state);
@@ -152,9 +180,20 @@ function renderEditor() {
   el('save-status').textContent = read('draft:' + problem.id) === null ? '' : 'Draft saved';
 }
 
+function loadRunCases() {
+  const defaults = problem.examples.map(item => item.input.map(value => JSON.stringify(value)));
+  try {
+    const fields = JSON.parse(read('cases:' + problem.id));
+    if (Array.isArray(fields) && fields.length >= defaults.length && fields.every(
+      row => Array.isArray(row) && row.length === problem.params.length && row.every(value => typeof value === 'string')
+    )) return fields;
+  } catch { /* Use problem examples if stored testcases cannot be read. */ }
+  return defaults;
+}
+
 function renderCases(body) {
   const choices = node('div', undefined, 'case-choices');
-  problem.examples.forEach((_, index) => {
+  runCases.forEach((_, index) => {
     const button = node('button', 'Case ' + (index + 1), 'case-chip');
     button.type = 'button';
     button.setAttribute('aria-pressed', String(selectedExample === index));
@@ -165,9 +204,85 @@ function renderCases(body) {
     });
     choices.append(button);
   });
-  const item = problem.examples[selectedExample];
+  const add = node('button', '+', 'case-add');
+  add.type = 'button';
+  add.setAttribute('aria-label', 'Add testcase');
+  add.title = 'Add testcase';
+  add.addEventListener('click', () => {
+    runCases.push([...runCases[selectedExample]]);
+    selectedExample = runCases.length - 1;
+    save('cases:' + problem.id, JSON.stringify(runCases));
+    renderConsole();
+    el('console-body').querySelector('textarea')?.focus();
+  });
+  choices.append(add);
+  if (selectedExample >= problem.examples.length) {
+    const remove = node('button', 'Remove', 'case-remove');
+    remove.type = 'button';
+    remove.addEventListener('click', () => {
+      runCases.splice(selectedExample, 1);
+      selectedExample = Math.min(selectedExample, runCases.length - 1);
+      save('cases:' + problem.id, JSON.stringify(runCases));
+      renderConsole();
+    });
+    choices.append(remove);
+  }
   body.append(choices);
-  problem.params.forEach((param, index) => body.append(dataRow(param + ' =', display(item.input[index]))));
+  problem.params.forEach((param, index) => {
+    const row = node('label', undefined, 'data-row case-field');
+    const input = node('textarea');
+    input.value = runCases[selectedExample][index];
+    input.rows = 1;
+    input.spellcheck = false;
+    input.addEventListener('input', () => {
+      runCases[selectedExample][index] = input.value;
+      save('cases:' + problem.id, JSON.stringify(runCases));
+    });
+    row.append(node('span', param + ' =', 'data-label'), input);
+    body.append(row);
+  });
+}
+
+async function prepareCases() {
+  const cases = runCases.map((fields, i) => {
+    const input = fields.map((text, j) => {
+      try {
+        const value = JSON.parse(text);
+        const sample = problem.examples[0].input[j];
+        const valid = Array.isArray(sample) ? Array.isArray(value) && value.every(Number.isSafeInteger)
+          : typeof sample === 'number' ? Number.isSafeInteger(value) : typeof value === typeof sample;
+        if (!valid) throw new Error();
+        return value;
+      } catch {
+        const example = JSON.stringify(problem.examples[0].input[j]);
+        throw new Error('Case ' + (i + 1) + ' needs a valid ' + problem.params[j] + ' value, for example ' + example + '.');
+      }
+    });
+    const known = problem.examples.find(item => JSON.stringify(item.input) === JSON.stringify(input));
+    return {input, expected: known?.expected};
+  });
+  const custom = cases.filter(item => item.expected === undefined);
+  if (custom.length) {
+    el('status').textContent = 'Checking custom cases…';
+    const outcome = await judge({code: problem.solution, problem, cases: custom.map(item => ({...item, expected: null}))});
+    if (outcome.error) throw new Error(outcome.error);
+    for (const [i, item] of custom.entries()) {
+      const result = outcome.results[i];
+      if (result.error || (problem.checker === 'twoSum' && !result.passed)) {
+        throw new Error('Case ' + (cases.indexOf(item) + 1) + ' does not meet the problem constraints.');
+      }
+      item.expected = result.actual;
+    }
+  }
+  return cases;
+}
+
+function verdict(run) {
+  if (run.error?.startsWith('Invalid testcase')) return 'Invalid Testcase';
+  if (run.error?.includes('Time limit exceeded')) return 'Time Limit Exceeded';
+  if (run.error || run.results.some(item => item.error)) return 'Runtime Error';
+  if (run.results.length === run.total && run.results.every(item => item.passed)) return 'Accepted';
+  return 'Wrong Answer';
 }
 
 function renderResults(body) {
@@ -178,7 +293,7 @@ function renderResults(body) {
   const passed = execution.results.filter(result => result.passed).length;
   const complete = !execution.error && passed === execution.total && execution.results.length === execution.total;
   const summary = node('div', undefined, 'summary ' + (complete ? 'success' : 'failure'));
-  const heading = execution.error ? 'Execution error' : complete ? (execution.mode === 'submit' ? 'Accepted' : 'Examples passed') : 'Tests failed';
+  const heading = verdict(execution);
   summary.append(node('strong', heading), node('span', passed + ' / ' + execution.total + ' passed'));
   body.append(summary);
   if (execution.error) body.append(node('pre', String(execution.error), 'traceback'));
@@ -209,14 +324,23 @@ async function execute(mode) {
   if (busy) return;
   busy = true;
   el('run').disabled = el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = true;
-  const cases = mode === 'submit' ? [...problem.examples, ...problem.tests] : problem.examples;
+  const code = editor.state.doc.toString();
+  let cases = [...problem.examples, ...problem.tests];
   execution = null;
   activeTab = 'results';
   el('status').textContent = 'Starting Python…';
   renderConsole();
   try {
+    if (mode === 'run') {
+      try {
+        cases = await prepareCases();
+      } catch (error) {
+        execution = {results: [], error: 'Invalid testcase. ' + error.message, mode, total: runCases.length};
+        return;
+      }
+    }
     const outcome = await judge({
-      code: editor.state.doc.toString(), problem, cases,
+      code, problem, cases,
       onProgress: message => { el('status').textContent = message; },
     });
     execution = {...outcome, results: outcome.results ?? [], mode, total: cases.length};
@@ -231,9 +355,13 @@ async function execute(mode) {
     if (mode === 'submit' && execution) {
       const passed = execution.results.filter(result => result.passed).length;
       const accepted = !execution.error && passed === execution.total;
-      const label = accepted ? 'Accepted' : execution.error || execution.results.some(item => item.error) ? 'Execution error' : 'Wrong answer';
-      const record = {accepted, label, passed, total: execution.total, at: Date.now()};
-      save('submissions:' + problem.id, JSON.stringify([record, ...submissions()].slice(0, 100)));
+      const label = verdict(execution);
+      const record = {accepted, label, passed, total: execution.total, at: Date.now(), code};
+      const history = [record, ...submissions()];
+      if (!save('submissions:' + problem.id, JSON.stringify(history))) {
+        record.code = undefined;
+        save('submissions:' + problem.id, JSON.stringify(history));
+      }
       if (page === 'submissions') renderProblem();
     }
     busy = false;
@@ -246,6 +374,7 @@ async function execute(mode) {
 function selectProblem(item) {
   if (busy || problem.id === item.id) return;
   problem = item;
+  runCases = loadRunCases();
   page = 'description';
   el('problem').scrollTop = 0;
   save('active', item.id);
@@ -258,16 +387,32 @@ function selectProblem(item) {
 }
 
 let dashboardOpen = false;
+function showWorkspace(show) {
+  for (const region of document.querySelectorAll('body > .topbar, body > .workspace')) {
+    region.hidden = !show;
+  }
+}
 function openLibrary() {
   if (busy) return;
   dashboardOpen = true;
+  showWorkspace(false);
+  document.title = 'Problem List · Local Code';
   const history = problems.flatMap(item => submissions(item.id).map(record => ({
     problemId: item.id, passed: record.accepted, date: new Date(record.at).toISOString(),
   })));
   showDashboard({problems, history, onSelect: id => {
     const selection = problems.find(item => item.id === id);
     if (!selection) return;
-    selectProblem(selection);
+    showWorkspace(true);
+    if (selection.id === problem.id) {
+      page = 'description';
+      renderProblem();
+      el('problem').scrollTop = 0;
+    } else {
+      selectProblem(selection);
+    }
+    document.title = selection.title + ' · Local Code';
+    editor.requestMeasure();
     hideDashboard();
     dashboardOpen = false;
   }});
@@ -289,9 +434,10 @@ el('submit').addEventListener('click', () => execute('submit'));
 document.addEventListener('keydown', event => {
   if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !dashboardOpen) {
     event.preventDefault();
+    event.stopPropagation();
     execute(event.shiftKey ? 'submit' : 'run');
   }
-});
+}, {capture: true});
 
 function setupSplitter(id, parentSelector, variable, vertical) {
   const bar = el(id);
