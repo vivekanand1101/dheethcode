@@ -161,7 +161,9 @@ try {
   const saved = page.locator('.submission-entry').first();
   await saved.locator('summary').click();
   await saved.locator('pre span').first().waitFor();
-  assert.equal(await saved.locator('pre').textContent(), sum.solution.trimEnd());
+  const storedSource = await page.evaluate(() => JSON.parse(localStorage.getItem('practice-room:submissions:two-sum'))[0].code);
+  assert.equal(storedSource.trimEnd(), sum.solution.trimEnd());
+  assert.equal(await saved.locator('pre').textContent(), storedSource);
   await page.locator('[data-page="solutions"]').click();
   await page.locator('.solution-code span').first().waitFor();
   assert.equal(await page.locator('.solution-code').textContent(), sum.solution);
