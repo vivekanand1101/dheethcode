@@ -278,7 +278,7 @@ async function prepareCases() {
     if (reason) throw new Error('Case ' + (i + 1) + '. ' + reason);
     const key = JSON.stringify(input);
     const known = problem.examples.find(item => JSON.stringify(item.input) === key);
-    return {input, expected: known?.expected};
+    return known ?? {input, expected: undefined};
   });
   const custom = cases.filter(item => item.expected === undefined);
   if (custom.length) {
@@ -327,10 +327,17 @@ function renderResults(body) {
     const title = node('summary');
     const caseName = 'Case ' + (index + 1) + (result.label ? ' · ' + result.label : '');
     title.append(node('span', caseName), node('span', result.passed ? 'Passed' : 'Failed', result.passed ? 'positive' : 'negative'));
-    row.append(title, dataRow('Input', inputText(result.input)), dataRow('Expected', display(result.expected)));
-    if (result.error) row.append(node('pre', String(result.error), 'traceback'));
-    else row.append(dataRow('Returned', display(result.actual)));
-    if (result.output) row.append(dataRow('Output log', String(result.output)));
+    row.append(title);
+    function showDetails() {
+      if (!row.open || row.childElementCount > 1) return;
+      row.append(dataRow('Input', inputText(result.input)), dataRow('Expected', display(result.expected)));
+      if (result.error) row.append(node('pre', String(result.error), 'traceback'));
+      else row.append(dataRow('Returned', display(result.actual)));
+      if (result.output) row.append(dataRow('Output log', String(result.output)));
+      if (result.source) row.append(dataRow('Journal source', result.source));
+    }
+    showDetails();
+    row.addEventListener('toggle', showDetails);
     body.append(row);
   });
 }

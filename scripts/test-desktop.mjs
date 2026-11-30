@@ -51,7 +51,7 @@ async function close() {
 }
 
 async function choose(problem) {
-  await page.locator('.ldb-problem').filter({ hasText: problem.title }).click();
+  await page.getByRole('button', { name: new RegExp('^' + problem.number + '\\. ' + problem.title + ',') }).click();
   await page.getByRole('heading', { name: problem.number + '. ' + problem.title, exact: true }).waitFor();
 }
 
@@ -168,6 +168,14 @@ try {
   await page.locator('.solution-code span').first().waitFor();
   assert.equal(await page.locator('.solution-code').textContent(), sum.solution);
   await page.locator('#library').click();
+  const cache = problems.find(item => item.number === 146);
+  await page.getByRole('searchbox').fill('LRU Cache');
+  await choose(cache);
+  await enter(cache.solution);
+  await grade('run', cache.examples.length, true);
+  await grade('submit', cache.examples.length + cache.tests.length, true);
+  await page.locator('#library').click();
+  assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`3 of ${problems.length} completed`));
   await linger(1400);
   await close();
   assert.deepEqual(errors, []);

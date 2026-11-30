@@ -1,6 +1,7 @@
 import catalog from './bank/catalog.json' with { type: 'json' };
 import published from './bank/public.json' with { type: 'json' };
 import statements from './bank/statements.json' with { type: 'json' };
+import journalCases from './bank/journal-cases.json' with { type: 'json' };
 import edges from './bank/edges.json' with { type: 'json' };
 import { dailyTemperatures } from './daily-temperatures.js';
 
@@ -207,7 +208,7 @@ function includeJournal(original) {
     examples: original.examples, explanations: original.explanations,
     publishedExamples: official.examples,
     provenance: journal.provenance,
-    get tests() { return [...original.tests, ...extra, ...edges[original.number]]; },
+    get tests() { return [...original.tests, ...extra, ...(journalCases[original.number] ?? []), ...edges[original.number]]; },
   };
 }
 
@@ -219,7 +220,7 @@ export const problems = [
       ...item, ...official,
       category: item.category === 'Stacks & Queues' ? 'Stacks' : item.category,
       description: statements[item.number] ?? item.description,
-      get tests() { return [...item.tests, ...edges[item.number]]; },
+      get tests() { return [...item.tests, ...(journalCases[item.number] ?? []), ...edges[item.number]]; },
     };
   }),
 ];
