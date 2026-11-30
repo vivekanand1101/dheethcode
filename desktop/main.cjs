@@ -1,6 +1,16 @@
 const { app, BrowserWindow, Menu, protocol } = require('electron');
+const { mkdirSync } = require('node:fs');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
+
+// Electron derives the default profile from productName. Keep the original
+// profile and renderer origin so upgrades still see stored submissions and drafts.
+if (!app.commandLine.hasSwitch('user-data-dir')) {
+  const profile = path.join(app.getPath('appData'), 'Local Code');
+  mkdirSync(profile, { recursive: true });
+  app.setPath('userData', profile);
+  app.setPath('sessionData', profile);
+}
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'practice',
