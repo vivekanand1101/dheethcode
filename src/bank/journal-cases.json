@@ -1,0 +1,1045 @@
+{
+  "8": [
+    {
+      "label": "Journal · A second sign terminates the prefix",
+      "input": [
+        "  +-12"
+      ],
+      "expected": 0,
+      "source": "solutions/strings/12_0008_string_to_integer_atoi.md:54"
+    },
+    {
+      "label": "Journal · Overflow clamps before trailing text",
+      "input": [
+        "  -214748364900x"
+      ],
+      "expected": -2147483648,
+      "source": "solutions/strings/12_0008_string_to_integer_atoi.md:54"
+    }
+  ],
+  "11": [
+    {
+      "label": "Journal · An interior bar cannot lower the outer container",
+      "input": [
+        [
+          8,
+          1,
+          1,
+          8
+        ]
+      ],
+      "expected": 24,
+      "source": "solutions/arrays/21_0011_container_with_most_water.md:30"
+    }
+  ],
+  "15": [
+    {
+      "label": "Journal · Include the rightmost suffix index",
+      "input": [
+        [
+          -3,
+          0,
+          1,
+          2
+        ]
+      ],
+      "expected": [
+        [
+          -3,
+          1,
+          2
+        ]
+      ],
+      "source": "solutions/arrays/22_0015_3sum.md:185"
+    },
+    {
+      "label": "Journal · Look up the second equal endpoint",
+      "input": [
+        [
+          -2,
+          1,
+          1,
+          3
+        ]
+      ],
+      "expected": [
+        [
+          -2,
+          1,
+          1
+        ]
+      ],
+      "source": "solutions/arrays/22_0015_3sum.md:186"
+    }
+  ],
+  "44": [
+    {
+      "label": "Journal · Star must leave the correct suffix",
+      "input": [
+        "aaab",
+        "a*ab"
+      ],
+      "expected": true,
+      "source": "solutions/dp/60_0044_wildcard_matching.md:210"
+    }
+  ],
+  "53": [
+    {
+      "label": "Journal · Choose the least-negative nonempty interval",
+      "input": [
+        [
+          -3,
+          -2
+        ]
+      ],
+      "expected": -2,
+      "source": "solutions/arrays/12_0053_maximum_subarray.md:25"
+    }
+  ],
+  "75": [
+    {
+      "label": "Journal · Reinspect the value swapped in from the right",
+      "input": [
+        [
+          2,
+          0,
+          1
+        ]
+      ],
+      "expected": [
+        0,
+        1,
+        2
+      ],
+      "source": "solutions/arrays/01_0075_sort_colors.md:125"
+    }
+  ],
+  "76": [
+    {
+      "label": "Journal · Many discarded prefixes before the exact window",
+      "input": [
+        "xxxxxxxxxxabc",
+        "abc"
+      ],
+      "expected": "abc",
+      "source": "solutions/arrays/35_0076_minimum_window_substring.md:102"
+    }
+  ],
+  "90": [
+    {
+      "label": "Journal · Keep equal values on deeper recursion levels",
+      "input": [
+        [
+          2,
+          2
+        ]
+      ],
+      "expected": [
+        [],
+        [
+          2
+        ],
+        [
+          2,
+          2
+        ]
+      ],
+      "source": "solutions/backtracking/02_0090_subsets_ii.md:38"
+    }
+  ],
+  "152": [
+    {
+      "label": "Journal · A negative one-element maximum product",
+      "input": [
+        [
+          -2
+        ]
+      ],
+      "expected": -2,
+      "source": "solutions/dp/15_0152_maximum_product_subarray.md:63"
+    }
+  ],
+  "300": [
+    {
+      "label": "Journal · The longest increasing chain ends before the last item",
+      "input": [
+        [
+          1,
+          2,
+          3,
+          0
+        ]
+      ],
+      "expected": 3,
+      "source": "solutions/dp/42_0300_longest_increasing_subsequence.md:128"
+    }
+  ],
+  "312": [
+    {
+      "label": "Journal · Bursting the middle changes both side neighbors",
+      "input": [
+        [
+          3,
+          1,
+          5
+        ]
+      ],
+      "expected": 35,
+      "source": "solutions/dp/69_0312_burst_balloons.md:223"
+    }
+  ],
+  "322": [
+    {
+      "label": "Journal · The greedy largest coin loses to two equal coins",
+      "input": [
+        [
+          1,
+          3,
+          4
+        ],
+        6
+      ],
+      "expected": 2,
+      "source": "solutions/dp/30_0322_coin_change.md:59"
+    },
+    {
+      "label": "Journal · An impossible remainder never contributes one coin",
+      "input": [
+        [
+          2
+        ],
+        3
+      ],
+      "expected": -1,
+      "source": "solutions/dp/30_0322_coin_change.md:97"
+    }
+  ],
+  "354": [
+    {
+      "label": "Journal · Two heights cannot nest when widths tie",
+      "input": [
+        [
+          [
+            5,
+            4
+          ],
+          [
+            5,
+            5
+          ]
+        ]
+      ],
+      "expected": 1,
+      "source": "solutions/dp/43_0354_russian_doll_envelopes.md:74"
+    }
+  ],
+  "377": [
+    {
+      "label": "Journal · Reversing a pair contributes a distinct order",
+      "input": [
+        [
+          1,
+          2
+        ],
+        3
+      ],
+      "expected": 3,
+      "source": "solutions/dp/35_0377_combination_sum_iv.md:101"
+    }
+  ],
+  "435": [
+    {
+      "label": "Journal · Two touching short intervals beat one long interval",
+      "input": [
+        [
+          [
+            1,
+            10
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ]
+      ],
+      "expected": 1,
+      "source": "solutions/arrays/48_0435_non_overlapping_intervals.md:29"
+    }
+  ],
+  "493": [
+    {
+      "label": "Journal · Count cross pairs before interleaving sorted halves",
+      "input": [
+        [
+          3,
+          5,
+          2
+        ]
+      ],
+      "expected": 1,
+      "source": "solutions/sort_select/12_0493_reverse_pairs.md:81"
+    }
+  ],
+  "525": [
+    {
+      "label": "Journal · Reuse the earliest occurrence of a prefix balance",
+      "input": [
+        [
+          0,
+          1,
+          0,
+          1
+        ]
+      ],
+      "expected": 4,
+      "source": "solutions/arrays/27_0525_contiguous_array.md:171"
+    }
+  ],
+  "546": [
+    {
+      "label": "Journal · Remove the exact interior before joining equal endpoints",
+      "input": [
+        [
+          7,
+          3,
+          7
+        ]
+      ],
+      "expected": 5,
+      "source": "solutions/dp/75_0546_remove_boxes.md:289"
+    },
+    {
+      "label": "Journal · Separate two interior colors before joining endpoints",
+      "input": [
+        [
+          1,
+          2,
+          3,
+          1
+        ]
+      ],
+      "expected": 6,
+      "source": "solutions/dp/75_0546_remove_boxes.md:286"
+    }
+  ],
+  "636": [
+    {
+      "label": "Journal · Recursive calls with the same ID still own separate intervals",
+      "input": [
+        1,
+        [
+          "0:start:0",
+          "0:start:1",
+          "0:end:2",
+          "0:end:3"
+        ]
+      ],
+      "expected": [
+        4
+      ],
+      "source": "solutions/stack_queue/10_0636_exclusive_time_of_functions.md:105"
+    },
+    {
+      "label": "Journal · After an end event the caller resumes one tick later",
+      "input": [
+        2,
+        [
+          "0:start:1",
+          "1:start:2",
+          "1:end:2",
+          "0:end:4"
+        ]
+      ],
+      "expected": [
+        3,
+        1
+      ],
+      "source": "solutions/stack_queue/10_0636_exclusive_time_of_functions.md:104"
+    }
+  ],
+  "677": [
+    {
+      "label": "Journal · Replacing a key changes each prefix sum by its delta",
+      "input": [
+        [
+          "MapSum",
+          "insert",
+          "insert",
+          "insert",
+          "sum",
+          "sum"
+        ],
+        [
+          [],
+          [
+            "tea",
+            8
+          ],
+          [
+            "team",
+            7
+          ],
+          [
+            "tea",
+            2
+          ],
+          [
+            "te"
+          ],
+          [
+            "team"
+          ]
+        ]
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        9,
+        7
+      ],
+      "source": "solutions/tries/07_0677_map_sum_pairs.md:165"
+    }
+  ],
+  "714": [
+    {
+      "label": "Journal · Charge the fee once on a profitable round trip",
+      "input": [
+        [
+          1,
+          5,
+          2,
+          8
+        ],
+        3
+      ],
+      "expected": 4,
+      "source": "solutions/dp/76_0714_best_time_to_buy_and_sell_stock_with_transaction_fee.md:116"
+    }
+  ],
+  "741": [
+    {
+      "label": "Journal · Disconnected positive corners yield no collectible cherries",
+      "input": [
+        [
+          [
+            1,
+            -1
+          ],
+          [
+            -1,
+            1
+          ]
+        ]
+      ],
+      "expected": 0,
+      "source": "solutions/dp/103_0741_cherry_pickup.md:371"
+    }
+  ],
+  "860": [
+    {
+      "label": "Journal · The full change branch can repeat without failing",
+      "input": [
+        [
+          5,
+          5,
+          10,
+          20,
+          5,
+          5,
+          10,
+          20,
+          5,
+          5,
+          10,
+          20
+        ]
+      ],
+      "expected": true,
+      "source": "solutions/greedy/02_0860_lemonade_change.md:75"
+    }
+  ],
+  "862": [
+    {
+      "label": "Journal · Preserve the initial prefix for a window starting at zero",
+      "input": [
+        [
+          1,
+          2
+        ],
+        3
+      ],
+      "expected": 2,
+      "source": "solutions/stack_queue/17_0862_shortest_subarray_with_sum_at_least_k.md:61"
+    },
+    {
+      "label": "Journal · A later, smaller prefix dominates the first one",
+      "input": [
+        [
+          -1,
+          5
+        ],
+        5
+      ],
+      "expected": 1,
+      "source": "solutions/stack_queue/17_0862_shortest_subarray_with_sum_at_least_k.md:146"
+    },
+    {
+      "label": "Journal · Equal prefix values favor the later, shorter window",
+      "input": [
+        [
+          1,
+          -1,
+          5
+        ],
+        5
+      ],
+      "expected": 1,
+      "source": "solutions/stack_queue/17_0862_shortest_subarray_with_sum_at_least_k.md:159"
+    }
+  ],
+  "873": [
+    {
+      "label": "Journal · A predecessor pair already has length two",
+      "input": [
+        [
+          1,
+          2,
+          3
+        ]
+      ],
+      "expected": 3,
+      "source": "solutions/dp/48_0873_length_of_longest_fibonacci_subsequence.md:138"
+    },
+    {
+      "label": "Journal · A value match at the same index is not a predecessor",
+      "input": [
+        [
+          2,
+          4,
+          8
+        ]
+      ],
+      "expected": 0,
+      "source": "solutions/dp/48_0873_length_of_longest_fibonacci_subsequence.md:139"
+    }
+  ],
+  "986": [
+    {
+      "label": "Journal · Closed intervals touch at exactly one integer",
+      "input": [
+        [
+          [
+            1,
+            2
+          ]
+        ],
+        [
+          [
+            2,
+            3
+          ]
+        ]
+      ],
+      "expected": [
+        [
+          2,
+          2
+        ]
+      ],
+      "source": "solutions/arrays/49_0986_interval_list_intersections.md:35"
+    }
+  ],
+  "1000": [
+    {
+      "label": "Journal · A single original pile costs zero even when k exceeds n",
+      "input": [
+        [
+          5
+        ],
+        4
+      ],
+      "expected": 0,
+      "source": "solutions/dp/74_1000_minimum_cost_to_merge_stones.md:291"
+    },
+    {
+      "label": "Journal · Merge exactly three adjacent blocks at the last step",
+      "input": [
+        [
+          3,
+          2,
+          4,
+          1,
+          5
+        ],
+        3
+      ],
+      "expected": 22,
+      "source": "solutions/dp/74_1000_minimum_cost_to_merge_stones.md:82"
+    }
+  ],
+  "1027": [
+    {
+      "label": "Journal · A predecessor with a different difference cannot extend a chain",
+      "input": [
+        [
+          1,
+          2,
+          4
+        ]
+      ],
+      "expected": 2,
+      "source": "solutions/dp/49_1027_longest_arithmetic_subsequence.md:113"
+    },
+    {
+      "label": "Journal · The arithmetic chain need not end at the final index",
+      "input": [
+        [
+          1,
+          2,
+          3,
+          10
+        ]
+      ],
+      "expected": 3,
+      "source": "solutions/dp/49_1027_longest_arithmetic_subsequence.md:113"
+    }
+  ],
+  "1039": [
+    {
+      "label": "Journal · Compare the two quadrilateral diagonals",
+      "input": [
+        [
+          3,
+          7,
+          4,
+          5
+        ]
+      ],
+      "expected": 144,
+      "source": "solutions/dp/67_1039_minimum_score_triangulation_of_polygon.md:198"
+    }
+  ],
+  "1146": [
+    {
+      "label": "Journal · An old snapshot cannot see a later write",
+      "input": [
+        [
+          "SnapshotArray",
+          "snap",
+          "set",
+          "snap",
+          "set",
+          "get",
+          "get"
+        ],
+        [
+          [
+            2
+          ],
+          [],
+          [
+            0,
+            7
+          ],
+          [],
+          [
+            0,
+            9
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            1
+          ]
+        ]
+      ],
+      "expected": [
+        null,
+        0,
+        null,
+        1,
+        null,
+        0,
+        7
+      ],
+      "source": "solutions/design/08_1146_snapshot_array.md:131"
+    }
+  ],
+  "1155": [
+    {
+      "label": "Journal · Two reversed rolls are two histories",
+      "input": [
+        2,
+        2,
+        3
+      ],
+      "expected": 2,
+      "source": "solutions/dp/89_1155_number_of_dice_rolls_with_target_sum.md:113"
+    }
+  ],
+  "1186": [
+    {
+      "label": "Journal · Preserve an optimum ending before the final index",
+      "input": [
+        [
+          1,
+          -2,
+          -2
+        ]
+      ],
+      "expected": 1,
+      "source": "solutions/dp/17_1186_maximum_subarray_sum_with_one_deletion.md:105"
+    }
+  ],
+  "1352": [
+    {
+      "label": "Journal · Prefix history restarts at a zero",
+      "input": [
+        [
+          "ProductOfNumbers",
+          "add",
+          "add",
+          "add",
+          "add",
+          "add",
+          "getProduct",
+          "getProduct",
+          "getProduct"
+        ],
+        [
+          [],
+          [
+            3
+          ],
+          [
+            0
+          ],
+          [
+            2
+          ],
+          [
+            5
+          ],
+          [
+            4
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ]
+        ]
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        20,
+        40,
+        0
+      ],
+      "source": "solutions/design/09_1352_product_of_the_last_k_numbers.md:95"
+    }
+  ],
+  "1425": [
+    {
+      "label": "Journal · Expire the old index before taking the best predecessor",
+      "input": [
+        [
+          10,
+          -1,
+          100
+        ],
+        1
+      ],
+      "expected": 109,
+      "source": "solutions/dp/87_1425_constrained_subsequence_sum.md:166"
+    },
+    {
+      "label": "Journal · Restart instead of extending a negative score",
+      "input": [
+        [
+          -1,
+          -2,
+          -3,
+          -4,
+          -5
+        ],
+        4
+      ],
+      "expected": -1,
+      "source": "solutions/dp/87_1425_constrained_subsequence_sum.md:170"
+    }
+  ],
+  "1463": [
+    {
+      "label": "Journal · Two robots can converge on a wide rectangular grid",
+      "input": [
+        [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            4,
+            5,
+            0
+          ],
+          [
+            0,
+            0,
+            9,
+            0
+          ]
+        ]
+      ],
+      "expected": 18,
+      "source": "solutions/dp/104_1463_cherry_pickup_ii.md:65"
+    }
+  ],
+  "1493": [
+    {
+      "label": "Journal · One deletion is mandatory even on an all-one run",
+      "input": [
+        [
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "expected": 3,
+      "source": "solutions/dp/18_1493_longest_subarray_of_1s_after_deleting_one_element.md:64"
+    }
+  ],
+  "1670": [
+    {
+      "label": "Journal · Empty front, middle and back have the same sentinel",
+      "input": [
+        [
+          "FrontMiddleBackQueue",
+          "popMiddle",
+          "popBack",
+          "popFront"
+        ],
+        [
+          [],
+          [],
+          [],
+          []
+        ]
+      ],
+      "expected": [
+        null,
+        -1,
+        -1,
+        -1
+      ],
+      "source": "solutions/design/14_1670_design_front_middle_back_queue.md:202"
+    },
+    {
+      "label": "Journal · Insert before the old middle of an odd-length queue",
+      "input": [
+        [
+          "FrontMiddleBackQueue",
+          "pushBack",
+          "pushBack",
+          "pushBack",
+          "pushBack",
+          "pushBack",
+          "pushMiddle",
+          "popMiddle",
+          "popMiddle"
+        ],
+        [
+          [],
+          [
+            1
+          ],
+          [
+            2
+          ],
+          [
+            3
+          ],
+          [
+            4
+          ],
+          [
+            5
+          ],
+          [
+            6
+          ],
+          [],
+          []
+        ]
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        null,
+        6,
+        3
+      ],
+      "source": "solutions/design/14_1670_design_front_middle_back_queue.md:201"
+    }
+  ],
+  "1797": [
+    {
+      "label": "Journal · A stale expiry event cannot delete a renewed token",
+      "input": [
+        [
+          "AuthenticationManager",
+          "generate",
+          "renew",
+          "countUnexpiredTokens",
+          "renew",
+          "countUnexpiredTokens"
+        ],
+        [
+          [
+            4
+          ],
+          [
+            "key",
+            1
+          ],
+          [
+            "key",
+            3
+          ],
+          [
+            5
+          ],
+          [
+            "key",
+            7
+          ],
+          [
+            8
+          ]
+        ]
+      ],
+      "expected": [
+        null,
+        null,
+        null,
+        1,
+        null,
+        0
+      ],
+      "source": "solutions/design/10_1797_design_authentication_manager.md:144"
+    }
+  ],
+  "1911": [
+    {
+      "label": "Journal · Alternating parity preserves a lower intermediate score",
+      "input": [
+        [
+          4,
+          2,
+          5
+        ]
+      ],
+      "expected": 7,
+      "source": "solutions/dp/20_1911_maximum_alternating_subsequence_sum.md:95"
+    }
+  ],
+  "2016": [
+    {
+      "label": "Journal · A later equal value never counts as an increase",
+      "input": [
+        [
+          1,
+          1
+        ]
+      ],
+      "expected": -1,
+      "source": "solutions/dp/13_2016_maximum_difference_between_increasing_elements.md:50"
+    }
+  ],
+  "2581": [
+    {
+      "label": "Journal · A one-edge tree has two possible roots",
+      "input": [
+        [
+          [
+            0,
+            1
+          ]
+        ],
+        [
+          [
+            1,
+            0
+          ]
+        ],
+        1
+      ],
+      "expected": 1,
+      "source": "solutions/dp/113_2581_count_number_of_possible_root_nodes.md:182"
+    }
+  ],
+  "3241": [
+    {
+      "label": "Journal · Rerooting recovers the cost of marking back toward node zero",
+      "input": [
+        [
+          [
+            0,
+            1
+          ],
+          [
+            1,
+            2
+          ]
+        ]
+      ],
+      "expected": [
+        3,
+        2,
+        3
+      ],
+      "source": "solutions/dp/114_3241_time_taken_to_mark_all_nodes.md:184"
+    }
+  ],
+  "GFG-mcm": [
+    {
+      "label": "Journal · Both legal parenthesizations have the same outer dimensions",
+      "input": [
+        [
+          2,
+          1,
+          3,
+          4
+        ]
+      ],
+      "expected": 20,
+      "source": "solutions/dp/68_matrix_chain_multiplication.md:201"
+    }
+  ]
+}
