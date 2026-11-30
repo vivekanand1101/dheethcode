@@ -234,6 +234,14 @@ test('custom Run uses all 100,000 reference answers and rejects a near-end misma
   try {
     await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
     await workspace.getByRole('button', { name: /739\. Daily Temperatures/ }).click();
+    await workspace.evaluate(() => {
+      window.referenceRuns = 0;
+      const postMessage = Worker.prototype.postMessage;
+      Worker.prototype.postMessage = function(message, ...rest) {
+        if (message.referenceOutput) window.referenceRuns++;
+        return postMessage.call(this, message, ...rest);
+      };
+    });
     const editor = workspace.locator('.cm-content');
     await editor.click();
     await workspace.keyboard.press('ControlOrMeta+a');
@@ -248,6 +256,7 @@ test('custom Run uses all 100,000 reference answers and rejects a near-end misma
     await summary.waitFor();
     assert.equal(await summary.locator('strong').innerText(), 'Accepted');
 
+    assert.equal(await workspace.evaluate(() => window.referenceRuns), 1);
     const incorrect = temperatures.solution + `
 class Solution(Solution):
     def dailyTemperatures(self, temperatures):
@@ -263,6 +272,14 @@ class Solution(Solution):
     assert.equal(await summary.locator('strong').innerText(), 'Wrong Answer');
     const count = temperatures.examples.length;
     assert.match(await summary.innerText(), new RegExp(`${count} / ${count + 1} passed`));
+
+    assert.equal(await workspace.evaluate(() => window.referenceRuns), 1, 'Editing source must reuse the testcase answer');
+    await workspace.locator('#cases-tab').click();
+    await workspace.locator('.case-field textarea').fill('[40,41,40]');
+    await workspace.locator('#run').click();
+    await summary.waitFor();
+    assert.equal(await summary.locator('strong').innerText(), 'Accepted');
+    assert.equal(await workspace.evaluate(() => window.referenceRuns), 2, 'Editing testcase input must recompute its answer');
   } finally {
     await workspace.close();
   }
@@ -303,4 +320,21 @@ test('a timeout terminates an infinite loop and another submission can run', asy
   assert.ifError(error);
   assert.equal(results[0].passed, true);
   assert.equal(results[0].output, '()\n');
+});
+
+test('repeated warm runs start with clean Python builtins and files', async () => {
+  await page.evaluate(async () => (await import('/src/runner.js')).warmPython());
+  const code = `class Solution:
+    def isValid(self, s):
+        import builtins, os
+        clean = not hasattr(builtins, 'practice_marker') and not os.path.exists('/tmp/practice-marker')
+        builtins.practice_marker = True
+        with open('/tmp/practice-marker', 'w') as marker:
+            marker.write('run')
+        return clean`;
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { results, error } = await run(brackets, code, [{ input: ['()'], expected: true }]);
+    assert.ifError(error);
+    assert.equal(results[0].passed, true, JSON.stringify(results[0]));
+  }
 });
