@@ -26,6 +26,8 @@ self.onmessage = async ({ data }) => {
       self.postMessage({ type: 'ready', snapshot }, snapshot ? [snapshot.buffer] : []);
       return;
     }
+    // A restored snapshot includes the original PRNG state. Each submission gets fresh entropy.
+    python.runPython('random.seed()')
     python.globals.set('source', data.code)
     python.globals.set('number', data.number ?? 0)
     python.globals.set('method', data.method)

@@ -327,14 +327,18 @@ test('repeated warm runs start with clean Python builtins and files', async () =
   const code = `class Solution:
     def isValid(self, s):
         import builtins, os
+        print(random.getrandbits(52))
         clean = not hasattr(builtins, 'practice_marker') and not os.path.exists('/tmp/practice-marker')
         builtins.practice_marker = True
         with open('/tmp/practice-marker', 'w') as marker:
             marker.write('run')
         return clean`;
+  const draws = new Set();
   for (let attempt = 0; attempt < 5; attempt++) {
     const { results, error } = await run(brackets, code, [{ input: ['()'], expected: true }]);
     assert.ifError(error);
     assert.equal(results[0].passed, true, JSON.stringify(results[0]));
+    draws.add(results[0].output);
   }
+  assert.ok(draws.size > 1, 'Snapshot reuse must not replay the same random sequence');
 });
