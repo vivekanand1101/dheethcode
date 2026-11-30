@@ -1,0 +1,151 @@
+export const problems = [
+  {
+    id: "two-sum",
+    number: 1,
+    title: "Two Sum",
+    difficulty: "Easy",
+    category: "Arrays",
+    description: "Given an integer list nums and an integer target, return the indices of two different elements whose values add up to target. Exactly one pair exists, and you may return its indices in either order.",
+    constraints: [
+      "2 ≤ len(nums) ≤ 10,000",
+      "Each value and the target are between −1,000,000,000 and 1,000,000,000.",
+      "Exactly one pair of distinct indices satisfies the target.",
+    ],
+    method: "twoSum",
+    params: ["nums", "target"],
+    starter: `class Solution:
+    def twoSum(self, nums: list[int], target: int) -> list[int]:
+        pass
+`,
+    checker: "twoSum",
+    editorial: "Scan the list once and keep a dictionary mapping each earlier value to its index. For each value, look up the amount needed to reach the target. Check before inserting the current value so the two indices are always distinct. This takes O(n) time on average and O(n) extra space.",
+    solution: `class Solution:
+    def twoSum(self, nums: list[int], target: int) -> list[int]:
+        seen = {}
+        for i, value in enumerate(nums):
+            needed = target - value
+            if needed in seen:
+                return [seen[needed], i]
+            seen[value] = i
+`,
+    explanations: [
+      "The values at indices 0 and 1 are 2 and 7, which add up to 9.",
+      "The values 2 and 4 occupy indices 1 and 2 and add up to 6.",
+      "The two occurrences of 3 have distinct indices and together sum to 6.",
+    ],
+    examples: [
+      { input: [[2, 7, 11, 15], 9], expected: [0, 1] },
+      { input: [[3, 2, 4], 6], expected: [1, 2] },
+      { input: [[3, 3], 6], expected: [0, 1] },
+    ],
+    tests: [
+      { input: [[0, 4, 3, 0], 0], expected: [0, 3] },
+      { input: [[-9, -1, -2, -7], -11], expected: [0, 2] },
+      { input: [[6, -3, 8, 11], 5], expected: [1, 2] },
+      { input: [[4, 1, 4, 6, 11], 17], expected: [3, 4] },
+      { input: [[1000000000, 1, -1000000000], 0], expected: [0, 2] },
+    ],
+  },
+  {
+    id: "valid-parentheses",
+    number: 20,
+    title: "Valid Parentheses",
+    difficulty: "Easy",
+    category: "Stacks",
+    description: "Given a string s containing only brackets, return True if every opening bracket is closed by a bracket of the same type, in the correct nesting order. Every closing bracket must match an earlier opening bracket.",
+    constraints: [
+      "1 ≤ len(s) ≤ 10,000",
+      "Each character is one of (, ), [, ], {, or }.",
+    ],
+    method: "isValid",
+    params: ["s"],
+    starter: `class Solution:
+    def isValid(self, s: str) -> bool:
+        pass
+`,
+    checker: "equal",
+    editorial: "Push each opening bracket onto a stack. A closing bracket must match the most recent opening bracket, so check the top of the stack and pop it. An empty stack at the end means every pair was closed. This takes O(n) time and O(n) extra space.",
+    solution: `class Solution:
+    def isValid(self, s: str) -> bool:
+        opening_for = {")": "(", "]": "[", "}": "{"}
+        stack = []
+        for bracket in s:
+            if bracket in opening_for:
+                if not stack or stack.pop() != opening_for[bracket]:
+                    return False
+            else:
+                stack.append(bracket)
+        return not stack
+`,
+    explanations: [
+      "The inner square brackets close before the outer parentheses.",
+      "Each pair closes before the next pair begins.",
+      "The closing square bracket cannot close an opening parenthesis.",
+    ],
+    examples: [
+      { input: ["([])"], expected: true },
+      { input: ["()[]{}"], expected: true },
+      { input: ["(]"], expected: false },
+    ],
+    tests: [
+      { input: ["]"], expected: false },
+      { input: ["("], expected: false },
+      { input: ["([)]"], expected: false },
+      { input: [")("], expected: false },
+      { input: ["({}"], expected: false },
+      { input: ["[({})]()"], expected: true },
+      { input: ["[{}]]"], expected: false },
+    ],
+  },
+  {
+    id: "binary-search",
+    number: 704,
+    title: "Binary Search",
+    difficulty: "Easy",
+    category: "Binary Search",
+    description: "Given a sorted list of distinct integers nums and an integer target, return the zero-based index of target. Return -1 if target is missing. Use an algorithm that takes O(log n) time.",
+    constraints: [
+      "1 ≤ len(nums) ≤ 10,000",
+      "Values in nums are distinct and in strictly increasing order.",
+      "Each value and the target are between −10,000 and 10,000.",
+    ],
+    method: "search",
+    params: ["nums", "target"],
+    starter: `class Solution:
+    def search(self, nums: list[int], target: int) -> int:
+        pass
+`,
+    checker: "equal",
+    editorial: "Keep an inclusive interval of indices where the target could be. Compare its middle value with the target and discard the half that the sorted order rules out. Return the index on a match, or -1 once the interval is empty. Each step halves the interval, giving O(log n) time and O(1) extra space.",
+    solution: `class Solution:
+    def search(self, nums: list[int], target: int) -> int:
+        left, right = 0, len(nums) - 1
+        while left <= right:
+            mid = (left + right) // 2
+            if nums[mid] == target:
+                return mid
+            if nums[mid] < target:
+                left = mid + 1
+            else:
+                right = mid - 1
+        return -1
+`,
+    explanations: [
+      "Counting from zero, 9 appears at index 4.",
+      "The target 2 falls between 0 and 4 and does not appear in the list.",
+    ],
+    examples: [
+      { input: [[-8, -3, 0, 4, 9, 12], 9], expected: 4 },
+      { input: [[-8, -3, 0, 4, 9, 12], 2], expected: -1 },
+    ],
+    tests: [
+      { input: [[7], 7], expected: 0 },
+      { input: [[7], 8], expected: -1 },
+      { input: [[-10000, -2, 1, 10000], -10000], expected: 0 },
+      { input: [[-10000, -2, 1, 10000], 10000], expected: 3 },
+      { input: [[-6, -4, 0], -9], expected: -1 },
+      { input: [[-6, -4, 0], 1], expected: -1 },
+      { input: [[-9, -6, -2, 3, 4], -2], expected: 2 },
+    ],
+  },
+];
