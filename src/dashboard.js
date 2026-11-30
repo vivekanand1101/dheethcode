@@ -1,4 +1,5 @@
 import './dashboard.css';
+import logoUrl from '../desktop/icon.svg?url';
 
 let dashboard;
 let previousTitle;
@@ -111,7 +112,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   root.className = 'ldb';
   root.innerHTML = `
     <header class="ldb-header"><div class="ldb-width ldb-bar">
-      <div class="ldb-brand"><svg aria-hidden="true" viewBox="0 0 32 36" fill="none" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"><path stroke="#252525" d="m20 3-13 13q-3 3 0 6l6 6"/><path stroke="#f5a623" d="m11 12 4-4q3-3 6 0l4 4M7 22l7 7q3 3 6 0l4-4"/><path stroke="#707070" d="M13 19h14"/></svg><span>Practice <b>Local</b></span></div>
+      <div class="ldb-brand"><img src="${logoUrl}" alt=""><span>Local Code</span></div>
       <nav aria-label="Practice dashboard"><button type="button" data-view="problems">Problems</button><button type="button" data-view="submissions">Submissions</button></nav>
       <div class="ldb-env">${icon('code')} Python 3</div>
     </div></header>
