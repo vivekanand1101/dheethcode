@@ -27,8 +27,17 @@ def trace(number, name, constructor_args, *steps, label):
     fixtures(number, (label, [operations, arguments], answers))
 
 
+def variant(number, label, args, answer):
+    if not any(existing['input'] == args for existing in cases.get(number, [])):
+        fixtures(number, (label, args, answer))
+
+
 for source in sorted(here.glob('cases_*.py')):
-    runpy.run_path(str(source), init_globals={"f": fixtures, "trace": trace})
+    runpy.run_path(str(source), init_globals={"f": fixtures, "trace": trace, "v": variant, "cases": cases})
+
+# The judge performs its additional bounded distribution check once on Submit.
+for number in (380,381,382,384,398,470,478,497,519,528,710):
+    cases[number][-1]['sampleDistribution'] = True
 
 output = here.parents[1] / 'src/bank/edges.json'
 output.parent.mkdir(parents=True, exist_ok=True)
