@@ -3,6 +3,7 @@ import { loadRuntime } from './python-runtime.js'
 import harness from './journal_harness.py?raw'
 import structures from './judge_structures.py?raw'
 import checks from './judge_checks.py?raw'
+import sampling from './judge_sampling.py?raw'
 
 let python
 
@@ -14,6 +15,7 @@ self.onmessage = async ({ data }) => {
       if (!data.snapshot) {
         python.FS.writeFile('judge_structures.py', structures);
         python.FS.writeFile('judge_checks.py', checks);
+        python.FS.writeFile('judge_sampling.py', sampling);
         python.runPython(harness);
       }
       let snapshot;

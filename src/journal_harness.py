@@ -22,6 +22,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 
 from judge_checks import compare
+from judge_sampling import distribution_error
 from judge_structures import (
     GraphNode,
     Iterator,
@@ -249,7 +250,14 @@ def grade_case(source, number, method, checker, case, reference_output=False):
         if number == 278:
             namespace["isBadVersion"] = lambda version: version >= inputs[1]
         if number == 470:
-            namespace["rand7"] = lambda: random.randint(1, 7)
+            rand7_calls = 0
+
+            def rand7():
+                nonlocal rand7_calls
+                rand7_calls += 1
+                return random.randint(1, 7)
+
+            namespace["rand7"] = rand7
         with redirect_stdout(capture), redirect_stderr(capture):
             exec(compiled(source), namespace)
             value = invoke(namespace, number, method, copy.deepcopy(inputs))
@@ -258,6 +266,13 @@ def grade_case(source, number, method, checker, case, reference_output=False):
             result["passed"] = compare(
                 number, checker, inputs, value, case.get("expected"), method == "__init__"
             )
+            if result["passed"] and case.get("sampleDistribution") and not reference_output:
+                diagnostic = distribution_error(number, namespace)
+                if number == 470 and not rand7_calls:
+                    diagnostic = "Use the provided rand7() API to generate random values."
+                if diagnostic:
+                    result["passed"] = False
+                    capture.write("\n" + diagnostic)
             try:
                 encoded = json.dumps(value, allow_nan=False)
                 result["actual"] = (

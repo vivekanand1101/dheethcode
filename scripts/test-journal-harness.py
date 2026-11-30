@@ -130,6 +130,32 @@ class JudgeTests(unittest.TestCase):
                 self.assertTrue(compare(number, "equal", args, good, expected))
                 self.assertFalse(compare(number, "equal", args, bad, expected))
 
+    def test_submit_sampling_catches_biased_but_in_range_output(self):
+        case = {"input": [["Solution", "pickIndex"], [[[1, 3, 6]], []]], "expected": [None, 0]}
+        uniform = """class Solution:
+    def __init__(self, w): self.w = w
+    def pickIndex(self): return random.randrange(len(self.w))
+"""
+
+        def result(code):
+            return grade_case(code, 528, "__init__", "equal", case)
+
+        self.assertTrue(result(uniform)["passed"])
+        case["sampleDistribution"] = True
+        biased = result(uniform)
+        self.assertFalse(biased["passed"])
+        self.assertIn("Sampling check", biased["output"])
+        weighted = uniform.replace(
+            "random.randrange(len(self.w))", "random.choices(range(len(self.w)), self.w)[0]"
+        )
+        self.assertTrue(result(weighted)["passed"])
+        direct = "class Solution:\n def rand10(self): return random.randint(1,10)"
+        result = grade_case(
+            direct, 470, "rand10", "equal", {"input": [], "expected": 5, "sampleDistribution": True}
+        )
+        self.assertFalse(result["passed"])
+        self.assertIn("rand7()", result["output"])
+
     def test_random_operations_accept_valid_alternatives_and_reject_invalid_draws(self):
         args = [
             ["RandomizedSet", "insert", "insert", "getRandom", "remove", "getRandom"],
