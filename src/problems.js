@@ -1,3 +1,5 @@
+import { dailyTemperatures } from './daily-temperatures.js';
+
 const maxLength = 10_000;
 const largePairInput = Array.from({ length: maxLength }, (_, i) => 2 * i + 1);
 largePairInput[maxLength - 2] = -2;
@@ -178,4 +180,5 @@ export const problems = [
       })),
     ],
   },
+  dailyTemperatures,
 ];

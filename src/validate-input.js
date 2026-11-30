@@ -1,5 +1,12 @@
 // An empty error means the input satisfies the problem statement.
 export function inputError(problemId, [values, target]) {
+  if (problemId === 'daily-temperatures') {
+    if (!Array.isArray(values) || values.length < 1 || values.length > 100_000) {
+      return 'temperatures must contain 1 to 100,000 integers.';
+    }
+    return values.every(value => Number.isInteger(value) && value >= 30 && value <= 100)
+      ? '' : 'Each temperature must be an integer between 30 and 100.';
+  }
   if (problemId === 'valid-parentheses') {
     if (typeof values !== 'string' || values.length < 1 || values.length > 10000) {
       return 's must be a string containing 1 to 10,000 characters.';
