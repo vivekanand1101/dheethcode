@@ -246,9 +246,8 @@ test('problem navigation offers the description and personal submissions and pre
     const tabs = workspace.locator('.problem-tabs');
     assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Description', 'Submissions']);
     const body = workspace.locator('#problem');
-    const license = body.locator('details').filter({ has: workspace.getByText('Third-party license', { exact: true }) });
-    await license.locator('summary').click();
-    assert.match(await license.innerText(), /MIT License[\s\S]*Copyright \(c\) 2022 Peng-Yu Chen/);
+    assert.deepEqual(await body.locator('details > summary').allTextContents(), ['Topics', 'Hint']);
+    assert.match(await workspace.content(), /MIT License[\s\S]*Copyright \(c\) 2022 Peng-Yu Chen/);
     assert.ok(!(await body.textContent()).includes(binarySearch.solution.trim()));
     await tabs.getByRole('button', { name: 'Submissions' }).click();
     assert.match(await body.innerText(), /Your submissions for this problem will appear here/);
