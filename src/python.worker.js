@@ -2,6 +2,7 @@ import { loadRuntime } from './python-runtime.js'
 
 import harness from './journal_harness.py?raw'
 import structures from './judge_structures.py?raw'
+import workMeter from './judge_work.py?raw'
 import checks from './judge_checks.py?raw'
 import inputReads from './judge_input_reads.py?raw'
 import sampling from './judge_sampling.py?raw'
@@ -15,6 +16,7 @@ self.onmessage = async ({ data }) => {
       python = await loadRuntime(options);
       if (!data.snapshot) {
         python.FS.writeFile('judge_structures.py', structures);
+        python.FS.writeFile('judge_work.py', workMeter);
         python.FS.writeFile('judge_checks.py', checks);
         python.FS.writeFile('judge_input_reads.py', inputReads);
         python.FS.writeFile('judge_sampling.py', sampling);

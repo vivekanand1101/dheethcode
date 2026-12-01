@@ -131,6 +131,9 @@ export function judge({ code, problem, cases, onProgress, signal, referenceOutpu
           case 'result':
             clearTimeout(timer)
             results.push({ ...currentCase, ...data.result })
+            if (data.result.reason === 'work-limit' || data.result.reason === 'input-read-limit') {
+              finish(data.result.error)
+            }
             break
           case 'done':
             finish()

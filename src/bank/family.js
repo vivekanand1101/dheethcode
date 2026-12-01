@@ -38,6 +38,8 @@ export function familyCases(rule) {
   }
   for (let i = 0; i < 48; i++)
     add(2 + (i % Math.min(17, limit - 1)), 1 + ((i * 7 + Math.floor(i / 17)) % 13), i + 1, false);
+  // An intermediate input can separate growth rates before the largest case's wall timer fires.
+  if (limit >= 128) add(4 * Math.round(Math.sqrt(16 * limit) / 4), 7, 217, false);
   add(limit, 7, 217, true);
   return cases;
 }

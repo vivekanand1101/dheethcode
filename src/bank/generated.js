@@ -1,4 +1,5 @@
 // Construct only the selected question's generated cases when Submit asks for them.
+import { applyWorkBudgets } from './work-budgets.js';
 import { backtrackCases } from './generated-backtracking.js';
 import { binarySearchCases } from './binary-search-cases.js';
 import { rotatedSearchCases } from './search-budget.js';
@@ -36,5 +37,5 @@ export function appendGenerated(number, examples, tests) {
     byInput.add(key);
     result.push(row);
   }
-  return result;
+  return applyWorkBudgets(number, result);
 }

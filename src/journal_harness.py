@@ -21,6 +21,7 @@ import typing
 from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 
+from judge_work import WorkMeter
 from judge_checks import compare
 from judge_input_reads import SearchInput
 from judge_sampling import distribution_error
@@ -244,6 +245,7 @@ def grade_case(source, number, method, checker, case, reference_output=False):
     capture = Output()
     result = {"passed": False, "actual": None, "error": None}
     measured = None
+    work = None
     try:
         inputs = case["input"]
         namespace = PRELUDE.copy()
@@ -267,10 +269,17 @@ def grade_case(source, number, method, checker, case, reference_output=False):
             if number in (33, 153, 704) and "inputReadLimit" in case and not reference_output:
                 measured = SearchInput(args[0], case["inputReadLimit"])
                 args[0] = measured
-            value = invoke(namespace, number, method, args)
+            if "workLimit" in case and not reference_output:
+                work = WorkMeter(compiled(source), case["workLimit"])
+                with work:
+                    value = invoke(namespace, number, method, args)
+                    if number and number != 739:
+                        value = as_json(value)  # Include lazy iterators produced by the submission.
+            else:
+                value = invoke(namespace, number, method, args)
             if measured is not None:
                 measured.active = False  # Exclude the judge's own validation and display.
-            if number and number != 739:
+            if work is None and number and number != 739:
                 value = as_json(value)
             result["passed"] = compare(
                 number, checker, inputs, value, case.get("expected"), method == "__init__"
@@ -299,9 +308,15 @@ def grade_case(source, number, method, checker, case, reference_output=False):
         if measured.reads > measured.limit:
             result.update(
                 passed=False, actual=None, reason="input-read-limit",
-                error=f"Input read limit exceeded. Attempted {measured.reads} element reads "
+                error=f"Time limit exceeded (input read budget). Attempted {measured.reads} element reads "
                       f"with a limit of {measured.limit} for {len(inputs[0])} elements.",
             )
+    if work is not None:
+        result["workSteps"] = work.steps
+        if work.steps > work.limit:
+            result.update(passed=False, actual=None, reason="work-limit",
+                          error=f"Time limit exceeded (Python work budget). Used {work.steps:,} "
+                                f"loop steps and calls with a limit of {work.limit:,}.")
     result["output"] = capture.getvalue()
     return result
 
@@ -324,7 +339,9 @@ def main():
     for line in sys.stdin:
         submission = json.loads(line)
         results = []
-        for case in submission["cases"]:
+        for index, case in enumerate(submission["cases"]):
+            if "--calibrate-work" in sys.argv:
+                random.seed(str(submission["number"]) + "/" + str(index))
             signal.alarm(5)
             try:
                 results.append(
