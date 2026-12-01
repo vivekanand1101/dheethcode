@@ -5761,7 +5761,7 @@
     ],
     "method": "smallestRange",
     "starter": "class Solution:\n\n    def smallestRange(self, nums: list[list[int]]) -> list[int]:\n        pass\n",
-    "solution": "class Solution:\n  def smallestRange(self, nums: list[list[int]]) -> list[int]:\n    minHeap = [(row[0], i, 0) for i, row in enumerate(nums)]\n    heapq.heapify(minHeap)\n\n    maxRange = max(row[0] for row in nums)\n    minRange = heapq.nsmallest(1, minHeap)[0][0]\n    ans = [minRange, maxRange]\n\n    while len(minHeap) == len(nums):\n      num, r, c = heapq.heappop(minHeap)\n      if c + 1 < len(nums[r]):\n        heapq.heappush(minHeap, (nums[r][c + 1], r, c + 1))\n        maxRange = max(maxRange, nums[r][c + 1])\n        minRange = heapq.nsmallest(1, minHeap)[0][0]\n        if maxRange - minRange < ans[1] - ans[0]:\n          ans[0], ans[1] = minRange, maxRange\n\n    return ans\n",
+    "solution": "class Solution:\n  def smallestRange(self, nums: list[list[int]]) -> list[int]:\n    minHeap = [(row[0], i, 0) for i, row in enumerate(nums)]\n    heapq.heapify(minHeap)\n\n    maxRange = max(row[0] for row in nums)\n    minRange = minHeap[0][0]\n    ans = [minRange, maxRange]\n\n    while len(minHeap) == len(nums):\n      num, r, c = heapq.heappop(minHeap)\n      if c + 1 < len(nums[r]):\n        heapq.heappush(minHeap, (nums[r][c + 1], r, c + 1))\n        maxRange = max(maxRange, nums[r][c + 1])\n        minRange = minHeap[0][0]\n        if maxRange - minRange < ans[1] - ans[0]:\n          ans[0], ans[1] = minRange, maxRange\n\n    return ans\n",
     "hint": "K-way merge / range",
     "description": "",
     "constraints": [],
@@ -5773,7 +5773,8 @@
       "reference": {
         "kind": "walkccc",
         "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "copyright": "Copyright (c) 2022 Peng-Yu Chen",
+        "adaptation": "Read the heap root directly for the current minimum."
       },
       "firstPractice": {
         "date": "2026-05-21"

@@ -300,6 +300,9 @@ def make_record(slug, meta, paths, topic, pattern, args):
                 # Correct the upstream Java-style call in the Python submission.
                 source = source.replace('path.clone()', 'path.copy()')
                 reference['adaptation'] = 'Use Python list.copy() to record a completed combination.'
+            elif number == 632:
+                source = source.replace('heapq.nsmallest(1, minHeap)[0][0]', 'minHeap[0][0]')
+                reference['adaptation'] = 'Read the heap root directly for the current minimum.'
     if not has_method(source, cls, method):
         raise ValueError(f'{slug} has no reference {cls}.{method}')
     # The learner's code may use different parameter names from the public API.

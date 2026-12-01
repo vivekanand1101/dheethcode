@@ -51,6 +51,13 @@ export function bankStressCases(number) {
       return test('Only zero values with a maximum divisor', [Array(100_000).fill(0), 2147483647], true);
     case 560:
       return test('Every range of 20,000 zeros hits the target', [Array(20_000).fill(0),0], 200_010_000);
+    case 632: {
+      // The sorted merge alternates among all lists. The first interval wins the width tie.
+      const groups = 3500, start = -87_500;
+      const rows = Array.from({length: groups}, (_, i) =>
+        Array.from({length: 50}, (_, j) => start + i + groups * j));
+      return test('175,000 interleaved values across all 3,500 lists', [rows], [start, start + groups - 1]);
+    }
     case 647:
       return test('All substrings of the maximum uniform text are palindromes', ['x'.repeat(1000)], 500_500);
     case 704:
