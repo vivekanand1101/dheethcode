@@ -144,3 +144,19 @@ test('saved problem statuses survive reload and drive status, topic and search f
   assert.match(entries[0], /Failed[\s\S]*Valid Parentheses/);
   assert.match(entries[2], /Accepted[\s\S]*Two Sum/);
 });
+
+test('difficulty colors match between the library and workspace', async () => {
+  await openDashboard();
+  const colors = new Set();
+  for (const difficulty of ['Easy', 'Medium', 'Hard']) {
+    const row = page.locator('.ldb-problem').filter({ has: page.locator('.ldb-level', { hasText: difficulty }) }).first();
+    const color = await row.locator('.ldb-level').evaluate(el => getComputedStyle(el).color);
+    colors.add(color);
+    await row.click();
+    const badge = page.locator('.badge.difficulty');
+    assert.equal(await badge.textContent(), difficulty);
+    assert.equal(await badge.evaluate(el => getComputedStyle(el).color), color);
+    await page.locator('#library').click();
+  }
+  assert.equal(colors.size, 3);
+});
