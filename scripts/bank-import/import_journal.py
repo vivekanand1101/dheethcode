@@ -66,9 +66,19 @@ def inventory(journal, metadata):
     sources = defaultdict(list)
     topics = {}
     hints = {}
+    first_practice = {}
     by_id = {item['number']: slug for slug, item in metadata.items()}
     by_title = {item['title'].casefold(): slug for slug, item in metadata.items()}
     extension_labels = {item['label']: slug for slug, item in EXTENSIONS.items()}
+
+    def practice(slug, date, file, line):
+        if not re.fullmatch(r'\d{4}-\d{2}-\d{2}', date):
+            raise ValueError(f'Invalid activity date {date} in {file}:{line}')
+        # A dated log supplies the within-day sequence. If the log omitted an
+        # item, its roadmap First Solved cell supplies an independent date.
+        key = (date, file != LOG, str(file), line)
+        if slug not in first_practice or key < first_practice[slug]:
+            first_practice[slug] = key
 
     def record(slug, file, line, reason):
         entry = {'file': str(file), 'line': line, 'kind': reason}
@@ -115,19 +125,28 @@ def inventory(journal, metadata):
         direct = re.match(r'\[[^\]]+\]\(https?://[^/]+/problems/([\w-]+)', main)
         numbered = re.match(r'[^:]{1,120}?\s+\((\d+)\)(?:$|\s+[—-])', main)
         title = re.split(r'\s+—', main, maxsplit=1)[0].strip()
-        slug = direct[1] if direct else by_id.get(int(numbered[1])) if numbered else by_title.get(title.casefold())
+        slug = direct[1] if direct else by_id.get(int(numbered[1])) if numbered else extension_labels.get(title) or by_title.get(title.casefold())
         if slug and not re.match(r'(?:planned|deferred|skipped)', main, re.I):
             record(slug, LOG, line_no, 'dated-activity')
+            practice(slug, last_date, LOG, line_no)
 
     for road in sorted((journal / 'patterns').glob('*_l5_roadmap.md')):
+        first_solved_column = None
         for line_no, row in enumerate(road.read_text().splitlines(), 1):
             if not row.startswith('|'):
+                continue
+            cells = [cell.strip() for cell in row.split('|')]
+            if cells[1] == '#':
+                first_solved_column = cells.index('First Solved') if 'First Solved' in cells else None
                 continue
             match = QUESTION_URL.search(row)
             if not match:
                 continue
             slug = match[1]
-            cells = [cell.strip() for cell in row.split('|')]
+            if first_solved_column is not None and first_solved_column < len(cells):
+                first_date = re.search(r'\d{4}-\d{2}-\d{2}', cells[first_solved_column])
+                if first_date:
+                    practice(slug, first_date[0], road.relative_to(journal), line_no)
             if re.search(r'✅|20\d\d-\d\d-\d\d', row) and slug in metadata:
                 record(slug, road.relative_to(journal), line_no, 'completed-roadmap')
             if slug in provenance:
@@ -142,7 +161,7 @@ def inventory(journal, metadata):
     }.items():
         topics.setdefault(slug, topic)
         hints.setdefault(slug, hint)
-    return provenance, sources, topics, hints
+    return provenance, sources, topics, hints, first_practice
 
 
 def api_signature(code):
@@ -284,10 +303,13 @@ def main():
     parser.add_argument('--output', type=Path, default=ROOT / 'src/bank/catalog.json')
     args = parser.parse_args()
     metadata = load_metadata(args.metadata)
-    evidence, files, topics, hints = inventory(args.journal, metadata)
+    evidence, files, topics, hints, first_practice = inventory(args.journal, metadata)
     records = [make_record(slug, metadata.get(slug), items, files[slug], topics.get(slug), hints.get(slug, ''), args)
                for slug, items in evidence.items()]
-    records.sort(key=lambda r: (not isinstance(r['number'], int), r['number']))
+    for row in records:
+        date, _, file, line = first_practice[row['id']]
+        row['provenance']['firstPractice'] = {'date': date, 'file': str(file), 'line': line}
+    records.sort(key=lambda row: first_practice[row['id']])
     assert len({r['number'] for r in records}) == len(records)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(records, ensure_ascii=False, indent=2) + '\n')

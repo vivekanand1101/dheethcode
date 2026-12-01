@@ -189,14 +189,11 @@ const originals = [
   dailyTemperatures,
 ];
 
-const byNumber = new Map(catalog.map(item => [item.number, item]));
-const originalsByNumber = new Set(originals.map(item => item.number));
+const originalsByNumber = new Map(originals.map(item => [item.number, item]));
+const journalNumbers = new Set(catalog.map(item => item.number));
 
-// Keep installed drafts, saved custom Run cases and the original problem order.
-// Additional official examples appear in the description and are graded on Submit.
-function includeJournal(original) {
-  const journal = byNumber.get(original.number);
-  if (!journal) return original;
+// Keep the original examples and persisted problem IDs while grading new cases.
+function includeJournal(original, journal) {
   const official = published[original.number];
   const priorInputs = new Set(original.examples.map(item => JSON.stringify(item.input)));
   const extra = official.examples.filter(item => !priorInputs.has(JSON.stringify(item.input)));
@@ -214,8 +211,9 @@ function includeJournal(original) {
 }
 
 export const problems = [
-  ...originals.map(includeJournal),
-  ...catalog.filter(item => !originalsByNumber.has(item.number)).map(item => {
+  ...catalog.map(item => {
+    const original = originalsByNumber.get(item.number);
+    if (original) return includeJournal(original, item);
     const official = published[item.number];
     return {
       ...item, ...official,
@@ -224,4 +222,5 @@ export const problems = [
       get tests() { return [...item.tests, ...(journalCases[item.number] ?? []), ...edges[item.number], ...bankStressCases(item.number)]; },
     };
   }),
+  ...originals.filter(item => !journalNumbers.has(item.number)),
 ];

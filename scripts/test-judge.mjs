@@ -36,6 +36,15 @@ async function run(problem, code, cases = [problem.examples[0]]) {
   }, { problem: { number: problem.number, method: problem.method, checker: problem.checker }, code, cases });
 }
 
+test('library follows first practice dates and the same-day journal sequence', () => {
+  assert.deepEqual(problems.slice(0, 8).map(p => p.number), [75, 26, 80, 443, 88, 350, 121, 53]);
+  const journal = problems.filter(p => p.provenance?.firstPractice);
+  const dates = journal.map(p => p.provenance.firstPractice.date);
+  assert.deepEqual(dates, [...dates].sort());
+  assert.ok(journal.find(p => p.number === 2290), 'Daily-log additions belong inside the dated sequence');
+  assert.deepEqual(problems.slice(journal.length).map(p => p.id), ['two-sum']);
+});
+
 for (const problem of problems) {
   test(`${problem.title} reference solution passes every case`, async () => {
     const cases = [...problem.examples, ...problem.tests];
