@@ -43,40 +43,89 @@ function currentStreak(counts, today) {
   return streak;
 }
 
-function calendar(container, counts, today) {
-  const first = new Date(today.getFullYear(), today.getMonth(), 1);
-  const formatMonth = new Intl.DateTimeFormat(undefined, { month: 'long', year: 'numeric' });
+function heatmap(container, acceptedCounts, today, firstYear) {
   container.innerHTML = `
-    <div class="ldb-card-head"><h2>Submission calendar</h2>${icon('calendar')}</div>
-    <div class="ldb-month"><b aria-live="polite"></b><span>
-      <button type="button" aria-label="Previous month">${icon('chevron')}</button>
-      <button type="button" aria-label="Next month">${icon('chevron')}</button>
-    </span></div>
-    <div class="ldb-days"></div>`;
-  const [prev, next] = container.querySelectorAll('button');
-  const days = container.querySelector('.ldb-days');
+    <div class="ldb-card-head"><h2 id="accepted-activity">Accepted submissions</h2>
+      <select aria-label="Activity period"><option value="">Past 12 months</option></select>
+    </div>
+    <div class="ldb-heat-scroll"><div class="ldb-heat-plot">
+      <div class="ldb-heat-months" aria-hidden="true"></div>
+      <div class="ldb-heat-weekdays" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+      <div class="ldb-heat-days" role="group" aria-label="Accepted submissions by day"></div>
+    </div></div>
+    <div class="ldb-heat-footer"><span class="ldb-heat-summary" aria-live="polite"></span>
+      <div class="ldb-heat-legend" aria-label="Daily accepted submissions: zero, one, two to three, four to six, seven or more">
+        Less <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> More
+      </div>
+    </div>`;
+  const year = today.getFullYear();
+  const period = container.querySelector('select');
+  for (let y = year; y >= firstYear; y--) period.add(new Option(String(y), String(y)));
+  const plot = container.querySelector('.ldb-heat-plot');
+  const months = container.querySelector('.ldb-heat-months');
+  const days = container.querySelector('.ldb-heat-days');
+  const summary = container.querySelector('.ldb-heat-summary');
+  const dateLabel = new Intl.DateTimeFormat(undefined, { month: 'long', day: 'numeric', year: 'numeric' });
+  const monthLabel = new Intl.DateTimeFormat(undefined, { month: 'short' });
+  let totals;
+
   function render() {
-    container.querySelector('b').textContent = formatMonth.format(first);
-    days.replaceChildren();
-    for (const label of ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']) {
-      days.append(textNode('span', label, 'ldb-weekday'));
-    }
-    for (let i = 0; i < first.getDay(); i++) days.append(document.createElement('span'));
-    const end = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
-    for (let i = 1; i <= end; i++) {
-      const day = new Date(first.getFullYear(), first.getMonth(), i);
-      const count = counts.get(dayKey(day)) || 0;
-      const cell = textNode('span', i, 'ldb-day');
-      cell.classList.toggle('ldb-submitted', count > 0);
-      if (dayKey(day) === dayKey(today)) cell.setAttribute('aria-current', 'date');
-      cell.title = day.toLocaleDateString(undefined, { month: 'long', day: 'numeric' }) + ' · ' + count + ' submission' + (count === 1 ? '' : 's');
+    const selectedYear = Number(period.value);
+    const end = selectedYear && selectedYear < year ? new Date(selectedYear, 11, 31) : today;
+    const start = selectedYear
+      ? new Date(selectedYear, 0, 1)
+      : new Date(year - 1, today.getMonth(), today.getDate() + 1);
+    const labels = document.createDocumentFragment();
+    const cells = document.createDocumentFragment();
+    let count = 0, active = 0, week = 1;
+    for (const date = new Date(start); date <= end; date.setDate(date.getDate() + 1)) {
+      if (date > start && date.getDay() === 0) week++;
+      // A label on the first full week of each month leaves space at either end.
+      if (date.getDay() === 0 && date.getDate() <= 7) {
+        const label = textNode('span', monthLabel.format(date));
+        label.style.gridColumn = String(week);
+        labels.append(label);
+      }
+      const n = acceptedCounts.get(dayKey(date)) ?? 0;
+      count += n;
+      if (n) active++;
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.tabIndex = -1;
+      cell.style.gridColumn = String(week);
+      cell.style.gridRow = String(date.getDay()+1);
+      cell.dataset.level = String(n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4);
+      cell.title = dateLabel.format(date) + ' · ' + n + ' accepted submission' + (n === 1 ? '' : 's');
       cell.setAttribute('aria-label', cell.title);
-      days.append(cell);
+      if (dayKey(date) === dayKey(today)) cell.setAttribute('aria-current', 'date');
+      cells.append(cell);
     }
-    next.disabled = first.getFullYear() === today.getFullYear() && first.getMonth() === today.getMonth();
+    plot.style.setProperty('--weeks', String(week));
+    months.replaceChildren(labels);
+    days.replaceChildren(cells);
+    days.lastElementChild.tabIndex = 0;
+    totals = count + ' accepted · ' + active + ' active ' + (active === 1 ? 'day' : 'days');
+    summary.textContent = totals;
+    const scroll = container.querySelector('.ldb-heat-scroll');
+    scroll.scrollLeft = scroll.scrollWidth;
   }
-  prev.onclick = () => { first.setMonth(first.getMonth() - 1); render(); };
-  next.onclick = () => { first.setMonth(first.getMonth() + 1); render(); };
+  function inspect(cell) {
+    if (!cell || cell.tagName !== 'BUTTON') return;
+    days.querySelector('[tabindex="0"]').tabIndex = -1;
+    cell.tabIndex = 0;
+    summary.textContent = cell.title;
+  }
+  days.addEventListener('focusin', event => inspect(event.target));
+  days.addEventListener('click', event => inspect(event.target));
+  days.addEventListener('focusout', event => { if (!days.contains(event.relatedTarget)) summary.textContent = totals; });
+  days.addEventListener('keydown', event => {
+    const delta = {ArrowLeft:-7, ArrowRight:7, ArrowUp:-1, ArrowDown:1}[event.key];
+    if (delta === undefined) return;
+    event.preventDefault();
+    const index = Array.prototype.indexOf.call(days.children, event.target);
+    days.children[Math.max(0, Math.min(days.childElementCount-1, index+delta))].focus();
+  });
+  period.onchange = render;
   render();
 }
 
@@ -100,9 +149,11 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   const attempted = new Set(entries.map(e => e.problemId));
   const solved = new Set(entries.filter(e => e.passed).map(e => e.problemId));
   const counts = new Map();
+  const acceptedCounts = new Map();
   for (const entry of entries) {
     const key = dayKey(new Date(entry.date));
     counts.set(key, (counts.get(key) || 0) + 1);
+    if (entry.passed) acceptedCounts.set(key, (acceptedCounts.get(key) || 0) + 1);
   }
   const today = new Date();
   const streak = currentStreak(counts, today);
@@ -128,10 +179,10 @@ export function showDashboard({ problems, onSelect, history = [] }) {
         </section>
       </section>
       <div class="ldb-main">
+        <section class="ldb-panel ldb-heatmap" aria-labelledby="accepted-activity"></section>
         <section class="ldb-listing"></section>
       </div>
       <aside>
-        <section class="ldb-panel ldb-calendar"></section>
         <section class="ldb-panel ldb-progress"><div class="ldb-card-head"><h2>Your progress</h2></div>
           <div class="ldb-progress-line"><div class="ldb-ring"><strong></strong></div><div><b>Problems solved</b><small></small></div></div>
           <div class="ldb-stats"><div><b class="ldb-attempt-count"></b><small>Submissions</small></div><div><b class="ldb-streak"></b><small>Current streak</small></div></div>
@@ -149,7 +200,8 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   find('.ldb-ring').style.setProperty('--solved', percent + '%');
   find('.ldb-ring strong').textContent = String(solved.size);
   find('.ldb-progress-line small').textContent = solved.size + ' of ' + problems.length + ' completed';
-  calendar(find('.ldb-calendar'), counts, today);
+  const earliest = entries.length ? new Date(entries[entries.length - 1].date).getFullYear() : today.getFullYear();
+  heatmap(find('.ldb-heatmap'), acceptedCounts, today, earliest);
   if (next) {
     find('.ldb-kicker').textContent = entries.length ? (solved.size === problems.length ? 'Practice again' : 'Up next') : 'Start practicing';
     find('.ldb-feature h3').textContent = next.title;

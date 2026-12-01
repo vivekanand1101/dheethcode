@@ -63,31 +63,50 @@ test('empty dashboard has no streak or submissions', async () => {
   await page.getByText(/Your submissions will appear here/).waitFor();
 });
 
-test('multiple submissions on one local date give a one-day streak', async () => {
-  await openDashboard([attempt('2026-12-01T00:10:00+05:30'), attempt('2026-12-01T00:01:00+05:30')]);
-  assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
-  await page.getByLabel('December 1 · 2 submissions', { exact: true }).waitFor();
+test('heatmap counts only accepted answers on their local day, including repeat submissions', async () => {
+  const history = [
+    attempt('2026-11-30T19:00:00Z','two-sum',true), // December 1 in Kolkata
+    attempt('2026-12-01T00:10:00+05:30','two-sum',true),
+    attempt('2026-12-01T00:12:00+05:30'),
+    attempt('2026-11-30T18:29:59Z'),
+  ];
+  for (const [day, count] of [[29,1],[28,4],[27,7]]) {
+    for (let i=0; i<count; i++) history.push(attempt('2026-11-'+day+'T12:00:00+05:30','two-sum',true));
+  }
+  await openDashboard(history);
+  const day = (date, count) => page.getByRole('button', {name: date + ', 2026 · ' + count + ' accepted submission' + (count === 1 ? '' : 's'), exact:true});
+  const cells = [day('November 30',0), day('November 29',1), day('December 1',2), day('November 28',4), day('November 27',7)];
+  const colors = new Set();
+  for (const [level,cell] of cells.entries()) {
+    assert.equal(await cell.getAttribute('data-level'), String(level));
+    colors.add(await cell.evaluate(el=>getComputedStyle(el).backgroundColor));
+  }
+  assert.equal(colors.size,5);
+  assert.equal(await page.locator('.ldb-heat-summary').innerText(),'14 accepted · 4 active days');
+  assert.equal(await page.locator('.ldb-streak').innerText(),'5 days');
+  assert.equal(await page.locator('.ldb-attempt-count').innerText(),String(history.length));
+  assert.equal(await cells[2].getAttribute('aria-current'),'date');
+  await cells[2].focus();
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await cells[0].evaluate(el=>el===document.activeElement),true);
 });
 
-test('a streak crosses the month boundary and calendar controls retain day counts', async () => {
+test('activity period includes earlier years, leap day, and omits future calendar dates', async () => {
   await openDashboard([
+    attempt('2024-02-29T09:00:00+05:30','two-sum',true),
     attempt('2026-11-29T09:00:00+05:30'), attempt('2026-11-30T23:59:59+05:30'),
     attempt('2026-12-01T00:00:00+05:30'),
   ]);
-  assert.equal(await page.locator('.ldb-streak').innerText(), '3 days');
-  const previous = page.getByRole('button', { name: 'Previous month' });
-  const next = page.getByRole('button', { name: 'Next month' });
-  assert.equal(await next.isDisabled(), true);
-  assert.equal(await page.locator('[aria-current="date"]').getAttribute('aria-label'), 'December 1 · 1 submission');
-  await previous.click();
-  await page.getByText('November 2026', { exact: true }).waitFor();
-  await page.getByLabel('November 30 · 1 submission', { exact: true }).waitFor();
-  await page.getByLabel('November 29 · 1 submission', { exact: true }).waitFor();
-  await page.getByLabel('November 28 · 0 submissions', { exact: true }).waitFor();
-  assert.equal(await page.locator('[aria-current="date"]').count(), 0);
-  await next.click();
-  await page.getByText('December 2026', { exact: true }).waitFor();
-  assert.equal(await next.isDisabled(), true);
+  assert.equal(await page.locator('.ldb-streak').innerText(),'3 days');
+  const cells = page.locator('.ldb-heat-days button');
+  assert.equal(await cells.count(),365);
+  await page.getByLabel('Activity period').selectOption('2024');
+  assert.equal(await cells.count(),366);
+  await page.getByRole('button',{name:'February 29, 2024 · 1 accepted submission', exact:true}).waitFor();
+  assert.equal(await page.locator('.ldb-heat-summary').innerText(),'1 accepted · 1 active day');
+  await page.getByLabel('Activity period').selectOption('2026');
+  assert.equal(await cells.count(),335);
+  assert.equal(await cells.last().getAttribute('aria-current'),'date');
 });
 
 test('yesterday keeps a streak active, while a missed local day breaks it', async () => {
