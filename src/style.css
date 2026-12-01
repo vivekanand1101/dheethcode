@@ -211,3 +211,6 @@ body > .topbar[hidden], body > .workspace[hidden] { display: none; }
   .compact-workspace .topbar { flex-wrap: wrap; }
   .compact-workspace .workspace-tools { margin-left: auto; }
 }
+
+.complexity-notes summary { cursor: pointer; padding-block: 6px; }
+.complexity-notes p { margin: 4px 0 10px; }

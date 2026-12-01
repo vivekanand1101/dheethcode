@@ -184,10 +184,10 @@ try {
   await enter('class Solution:\n    def search(self, nums, target):\n        for index, value in enumerate(nums):\n            if value == target:\n                return index\n        return -1');
   await grade('run', search.examples.length, true);
   await page.locator('#submit').click();
-  await page.locator('.summary').getByText('Input Read Limit Exceeded', {exact: true}).waitFor();
+  await page.locator('.summary').getByText('Time Limit Exceeded', {exact: true}).waitFor();
   assert.match(await page.locator('.result-case[open]').innerText(), /Input elements read or requested/);
   await page.locator('[data-page="submissions"]').click();
-  await page.locator('.submission-entry summary').getByText('Input Read Limit Exceeded', {exact: true}).waitFor();
+  await page.locator('.submission-entry summary').getByText('Time Limit Exceeded', {exact: true}).waitFor();
   await enter(search.solution);
   await grade('submit', search.examples.length + search.tests.length, true);
   await close();

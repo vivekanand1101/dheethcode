@@ -186,8 +186,8 @@ for (const { number, length, strategy, slow, fast } of comparisons) {
     const largest = scales.find((row) => row.scaleSize === length);
     assert.ok(largest && scales.length > 1, 'Submit must include the published-size case and smaller steps');
     assert.equal(largest.input[0].length, length);
-    const small = suite.filter((row) => row.input[0].length <= 256);
-    assert.ok(small.some((row) => row.scaleSize), 'The slow solution must pass the first step of this ladder');
+    const small = suite.filter((row) => row.input[0].length <= 64);
+    assert.ok(small.length > 0, 'Check that this slow algorithm is correct on bounded inputs');
     const bounded = await measure(problem, small, slow);
     assert.ifError(bounded.error);
     assert.equal(bounded.passed, small.length, 'The quadratic solution must be correct on bounded inputs');

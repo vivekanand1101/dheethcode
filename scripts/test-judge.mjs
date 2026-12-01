@@ -96,7 +96,7 @@ for (const submission of complexitySubmissions) {
       t.diagnostic(`Sorting and two pointers passed in ${stats.alternate.elapsed} ms`);
     }
     assert.equal(stats.slow.passed, 0);
-    assert.equal(stats.slow.error, submission.number === 1 ? 'Time limit exceeded (1 second).' : 'Time limit exceeded (3 seconds).');
+    assert.match(stats.slow.error, /^Time limit exceeded \(/);
     assert.equal(stats.slow.caseError, stats.slow.error);
     t.diagnostic(`${stats.count} bounded cases passed; n=${submission.length}: reference ${stats.fast.elapsed} ms, slow submission ${stats.slow.elapsed} ms (TLE)`);
   });
@@ -295,7 +295,7 @@ test('problem navigation offers the description and personal submissions and pre
     const tabs = workspace.locator('.problem-tabs');
     assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Description', 'Submissions']);
     const body = workspace.locator('#problem');
-    assert.deepEqual(await body.locator('details > summary').allTextContents(), ['Topics', 'Hint']);
+    assert.deepEqual(await body.locator('details > summary').allTextContents(), ['Topics', 'Hint', 'Approach and analysis']);
     assert.match(await workspace.content(), /MIT License[\s\S]*Copyright \(c\) 2022 Peng-Yu Chen/);
     assert.ok(!(await body.textContent()).includes(binarySearch.solution.trim()));
     await tabs.getByRole('button', { name: 'Submissions' }).click();

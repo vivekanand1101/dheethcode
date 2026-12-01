@@ -1,3 +1,4 @@
+import { complexityFor } from './bank/complexity.js';
 import { difficultyLabel } from './difficulty.js';
 import logoUrl from '../desktop/icon.svg?url';
 import { initClock } from './practice-clock.js';
@@ -147,7 +148,10 @@ function renderProblem() {
     if ([33, 153, 704].includes(problem.number)) {
       constraints.append(node('li', 'On selected Submit cases, the input read limit is 8 × ⌈log₂(n + 1)⌉ elements. Repeated reads and elements copied by slicing count toward the limit. len(nums) is free.'));
     }
-    body.append(node('h2', 'Constraints:'), constraints);
+    const {approach, time, notes} = complexityFor(problem.number);
+    const explanation = node('details', undefined, 'complexity-notes');
+    explanation.append(node('summary', 'Approach and analysis'), node('p', approach), node('p', notes));
+    body.append(node('h2', 'Constraints:'), constraints, node('h2', 'Time complexity'), node('p', time), explanation);
   } else {
     body.append(node('h1', 'Submissions'));
     const history = submissions();
@@ -326,8 +330,7 @@ async function prepareCases() {
 function verdict(run) {
   if (run.error?.startsWith('Invalid testcase')) return 'Invalid Testcase';
   if (run.error?.includes('Time limit exceeded')) return 'Time Limit Exceeded';
-  if (!run.error && run.results.find(item => !item.passed)?.reason === 'input-read-limit') return 'Input Read Limit Exceeded';
-  if (run.error || run.results.some(item => item.error && item.reason !== 'input-read-limit')) return 'Runtime Error';
+  if (run.error || run.results.some(item => item.error)) return 'Runtime Error';
   if (run.results.length === run.total && run.results.every(item => item.passed)) return 'Accepted';
   return 'Wrong Answer';
 }
@@ -365,6 +368,9 @@ function renderResults(body) {
     row.append(title);
     function showDetails() {
       if (!row.open || row.childElementCount > 1) return;
+      if (Number.isInteger(result.workSteps)) {
+        row.append(dataRow('Python loop steps and calls', result.workSteps.toLocaleString() + ' / ' + result.workLimit.toLocaleString() + ' allowed'));
+      }
       if (Number.isInteger(result.inputReads)) {
         row.append(dataRow('Input elements read or requested', result.inputReads + ' / ' + result.inputReadLimit + ' allowed'));
       }
