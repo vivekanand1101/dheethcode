@@ -202,6 +202,10 @@ def has_method(code, cls_name, method):
 
 
 def journal_variant(paths, cls_name, method, journal, number):
+    # Use the local trie DP and suffix-order references to avoid repeatedly copying
+    # substrings in the journal implementations on long or highly repetitive text.
+    if number in (139, 1316):
+        return None
     options = []
     for path in paths:
         source = path.read_text()
@@ -285,7 +289,7 @@ def make_record(slug, meta, paths, topic, pattern, args):
         code = local.read_text()
         funcs = {method.name: method for method in ast.parse(code).body[-1].body if isinstance(method, ast.FunctionDef)}
         # These public method names also belong to questions with different contracts.
-        specific_number = {'kthSmallest': 230, 'pathSum': 113}.get(method, number)
+        specific_number = {'kthSmallest': 230, 'pathSum': 113, 'wordBreak': 139}.get(method, number)
         if method in funcs and number == specific_number:
             lines = code.splitlines()[funcs[method].lineno-1:funcs[method].end_lineno]
             source = 'class Solution:\n' + '\n'.join(lines) + '\n'

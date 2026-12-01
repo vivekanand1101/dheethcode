@@ -25,6 +25,23 @@ function balancedTree(height) {
 
 export function referenceShapeCases(number) {
   switch (number) {
+    case 139: {
+      const dict = Array.from({length: 20}, (_, i) => 'a'.repeat(i + 1));
+      for (let i = 0; dict.length < 1000; i++) {
+        const letters = String.fromCharCode(99 + i % 23, 99 + Math.floor(i / 23) % 23, 99 + Math.floor(i / 529));
+        dict.push('a'.repeat(17) + letters);
+      }
+      const s = 'a'.repeat(299) + 'b';
+      return [
+        {label: '1,000 overlapping dictionary words miss the final character', input: [s, dict], expected: false},
+        {label: 'One 20-letter dictionary word completes the final segment', input: [s, [...dict.slice(0, -1), 'a'.repeat(19) + 'b']], expected: true},
+      ];
+    }
+    case 1316:
+      return [
+        {label: '2,000 equal characters yield one distinct echo per half-length', input: ['a'.repeat(2000)], expected: 1000},
+        {label: 'Echoes start on either letter in a full-length alternating string', input: ['ab'.repeat(1000)], expected: 999},
+      ];
     case 110:
       return [{
         label: 'Every internal node of a 4,180-node Fibonacci tree needs a height check',

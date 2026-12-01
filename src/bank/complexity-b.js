@@ -571,9 +571,9 @@ export default {
     "n is the input length. Sorting integer rank pairs by comparison gives a deterministic bound. Rolling hashes with collision checks are another common approach.",
   ],
   1316: [
-    "Use suffix order and longest-common-prefix queries to check candidate half-lengths and deduplicate adjacent equal prefixes.",
+    "Order the suffixes, then scan matching character runs for each half-length and count each new echo prefix once.",
     "O(n²)",
-    "n is at most 2,000. After suffix-array and LCP preprocessing, testing both halves and checking a suffix's preceding common prefix takes O(1) per candidate.",
+    "n is at most 2,000. An echo is new at a suffix when the echo's full length exceeds the common prefix with the preceding suffix. The scan for each half-length takes O(n).",
   ],
   214: [
     "Find the longest palindromic prefix using a prefix-function scan on the text and its reversal.",

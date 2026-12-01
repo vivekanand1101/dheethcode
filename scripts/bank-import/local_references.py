@@ -403,3 +403,69 @@ class Solution:
                         seen_stops.add(next_stop)
                         queue.append((next_stop, rides + 1))
         return -1
+
+    def wordBreak(self, s: str, wordDict: list[str]) -> bool:
+        trie = {}
+        for word in wordDict:
+            node = trie
+            for letter in word:
+                node = node.setdefault(letter, {})
+            node[""] = True
+
+        reachable = [True] + [False] * len(s)
+        for start in range(len(s)):
+            if not reachable[start]:
+                continue
+            node = trie
+            for end in range(start, len(s)):
+                node = node.get(s[end])
+                if node is None:
+                    break
+                if "" in node:
+                    reachable[end + 1] = True
+        return reachable[-1]
+
+    def distinctEchoSubstrings(self, text: str) -> int:
+        n = len(text)
+        if n < 2:
+            return 0
+
+        # Rank doubled prefixes to put suffixes in lexicographic order.
+        suffixes = list(range(n))
+        ranks = [ord(letter) for letter in text]
+        width = 1
+        while width < n:
+            keys = [(ranks[i], ranks[i + width] if i + width < n else -1) for i in range(n)]
+            suffixes.sort(key=keys.__getitem__)
+            ranks = [0] * n
+            for a, b in zip(suffixes, suffixes[1:]):
+                ranks[b] = ranks[a] + (keys[a] != keys[b])
+            if ranks[suffixes[-1]] == n - 1:
+                break
+            width *= 2
+
+        # A suffix introduces only prefixes longer than its LCP with its predecessor.
+        previous_lcp = [0] * n
+        length = 0
+        for i in range(n):
+            if ranks[i] == 0:
+                length = 0
+                continue
+            j = suffixes[ranks[i] - 1]
+            while i + length < n and j + length < n and text[i + length] == text[j + length]:
+                length += 1
+            previous_lcp[i] = length
+            if length:
+                length -= 1
+
+        result = 0
+        for half in range(1, n // 2 + 1):
+            matching = 0
+            for i in range(n - half - 1, -1, -1):
+                if text[i] == text[i + half]:
+                    matching += 1
+                    if matching >= half and 2 * half > previous_lcp[i]:
+                        result += 1
+                else:
+                    matching = 0
+        return result
