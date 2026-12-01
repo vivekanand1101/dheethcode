@@ -142,6 +142,34 @@ class JudgeTests(unittest.TestCase):
             self.assertNotIn("inputReads", result)
             self.assertEqual(result["actual"], 455)
 
+    def test_work_limit_survives_a_caught_exception_and_leaves_next_case_clean(self):
+        marked = {"input": [[1, 2, 3]], "expected": 6, "workLimit": 20}
+        code = """class Solution:
+ def maxSubArray(self, nums):
+    try:
+        for _ in range(1000):
+            pass
+    except Exception:
+        pass
+    return 6"""
+        for _ in range(2):
+            exceeded = grade_case(code, 53, "maxSubArray", "equal", marked)
+            self.assertFalse(exceeded["passed"])
+            self.assertEqual(exceeded["reason"], "work-limit")
+        quick = grade_case("class Solution:\n def maxSubArray(self, nums): return sum(nums)",
+                           53, "maxSubArray", "equal", marked)
+        self.assertTrue(quick["passed"])
+        ordinary = {k: v for k, v in marked.items() if k != "workLimit"}
+        self.assertTrue(grade_case(code, 53, "maxSubArray", "equal", ordinary)["passed"])
+        self.assertNotIn("workSteps", grade_case(code, 53, "maxSubArray", "equal", marked, True))
+
+    def test_both_median_arrays_charge_the_same_budget(self):
+        marked = {"input": [[1, 2, 3], [4, 5, 6]], "expected": 3.5, "inputReadLimit": 4}
+        result = grade_case("class Solution:\n def median(self, a, b): return (sum(a) + sum(b)) / 6",
+                            4, "median", "equal", marked)
+        self.assertEqual(result["reason"], "input-read-limit")
+        self.assertEqual(result["inputReads"], 5)
+
     def test_tree_nodes_and_library_prelude(self):
         code = """class Solution:
     def lowestCommonAncestor(self, root: TreeNode, p: TreeNode, q: TreeNode):

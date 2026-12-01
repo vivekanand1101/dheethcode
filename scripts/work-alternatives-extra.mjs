@@ -5,6 +5,15 @@ import { complexitySubmissions } from './complexity-submissions.mjs';
 const sortedTwoSum = complexitySubmissions.find(entry => entry.number === 1).alternative;
 
 export default {
+  // Quadratic DP is a standard answer at the LIS input bound.
+  300: [`class Solution:
+    def lengthOfLIS(self, nums):
+        lengths = [1] * len(nums)
+        for i in range(len(nums)):
+            for j in range(i):
+                if nums[j] < nums[i]:
+                    lengths[i] = max(lengths[i], lengths[j] + 1)
+        return max(lengths)`],
   1: [sortedTwoSum],
   1130: [
     `from functools import cache

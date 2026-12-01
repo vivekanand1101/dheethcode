@@ -3,6 +3,8 @@ import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 import { problems } from '../src/problems.js';
+import standard from './work-alternatives.mjs';
+import extra from './work-alternatives-extra.mjs';
 import { complexitySubmissions } from './complexity-submissions.mjs';
 
 let server, browser, page;
@@ -52,6 +54,15 @@ for (const problem of problems) {
     assert.ok(problem.solution, 'Missing reference submission');
     await checkReference(problem, cases);
   });
+}
+
+for (const [number, variants] of Object.entries({...standard,...extra})) {
+  const p = problems.find(item => String(item.number) === number);
+  for (const [index, code] of variants.entries()) {
+    test(p.title + ' accepted alternative ' + (index + 1) + ' passes Submit', async () => {
+      await checkReference({...p,solution:code}, [...p.examples,...p.tests]);
+    });
+  }
 }
 
 for (const submission of complexitySubmissions) {

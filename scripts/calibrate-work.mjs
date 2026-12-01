@@ -19,7 +19,7 @@ if (execFileSync(python, ['-c', 'import sys;print(sys.version_info[:2])'], {enco
   throw new Error('Use Python 3.13 to reproduce the browser work budgets.');
 }
 
-const child = spawn(python, ['-u', fileURLToPath(new URL('../src/journal_harness.py', import.meta.url)), '--calibrate-work'], {stdio:['pipe','pipe','inherit']});
+const child = spawn(python, ['-u', fileURLToPath(new URL('../src/journal_harness.py', import.meta.url)), '--calibrate-work'], {stdio:['pipe','pipe','inherit'], env:{...process.env, PYTHONHASHSEED:'0'}});
 const exited = once(child, 'exit');
 const lines = createInterface({input:child.stdout})[Symbol.asyncIterator]();
 async function measure(problem, cases, code) {
@@ -32,18 +32,7 @@ async function measure(problem, cases, code) {
   return results.map(r=>r.workSteps);
 }
 
-// The quadratic DP is a standard solution at the stated 2,500-item LIS bound.
-const alternatives = {
-  ...standard, ...extra,
-  300: [`class Solution:
-    def lengthOfLIS(self, nums):
-        lengths = [1] * len(nums)
-        for i in range(len(nums)):
-            for j in range(i):
-                if nums[j] < nums[i]:
-                    lengths[i] = max(lengths[i], lengths[j] + 1)
-        return max(lengths)`],
-};
+const alternatives = {...standard, ...extra};
 const budgets = {};
 try {
   for (const p of problems) {
