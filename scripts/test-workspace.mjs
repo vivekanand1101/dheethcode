@@ -62,13 +62,24 @@ test('compact workspace supports keyboard navigation, editor escape and testcase
     await problemTab.focus();
     await page.keyboard.press('ArrowRight');
     const code = page.getByRole('textbox', {name:'Python solution'});
-    await code.focus();
+    const assertEditorFocus = async () => {
+      const outlines = await code.evaluate(field => {
+        if (document.activeElement !== field) throw new Error('Expected keyboard focus in the editor');
+        return [field, field.closest('.cm-editor')].map(el => getComputedStyle(el).outlineStyle);
+      });
+      assert.deepEqual(outlines, ['none', 'none'], 'Focusing the editor should not draw a box around its text or frame');
+    };
+    await code.waitFor();
+    await page.locator('#vim-toggle:enabled').focus();
+    await page.keyboard.press('Tab');
+    await assertEditorFocus();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Tab');
     assert.equal(await code.evaluate(field => document.activeElement === field), false);
     await page.locator('#vim-toggle').click();
     await page.locator('.cm-vim-panel').waitFor();
-    await code.focus();
+    await code.click();
+    await assertEditorFocus();
     await page.keyboard.press('i');
     await page.keyboard.press('Escape');
     await page.keyboard.press('Tab');
