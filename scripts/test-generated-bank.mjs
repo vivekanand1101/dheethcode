@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { test } from 'node:test';
+import { appendGenerated, generatedCases } from '../src/bank/generated.js';
+import { problems } from '../src/problems.js';
+
+const key = (input) => JSON.stringify(input);
+
+test('every problem has reproducible generated coverage in its real Submit suite', (t) => {
+  let generatedCount = 0,
+    submitCount = 0;
+  for (const problem of problems) {
+    const generated = generatedCases(problem.number);
+    assert.ok(generated.length, 'No generator for ' + problem.title);
+    const serialize = (rows) => createHash('sha256').update(JSON.stringify(rows)).digest('hex');
+    assert.equal(serialize(generated), serialize(generatedCases(problem.number)), problem.title);
+    const suite = [...problem.examples, ...problem.tests];
+    const byInput = new Map();
+    for (const row of suite) {
+      const k = key(row.input);
+      const existing = byInput.get(k) ?? [];
+      existing.push(row.label);
+      byInput.set(k, existing);
+    }
+    const included = new Set();
+    for (const row of generated) {
+      assert.ok(row.label && Array.isArray(row.input) && Object.hasOwn(row, 'expected'), problem.title);
+      const k = key(row.input);
+      const labels = byInput.get(k);
+      assert.ok(labels, 'Generated case missing from Submit: ' + problem.title + ' ' + row.label);
+      if (labels.includes(row.label)) {
+        assert.equal(
+          labels.length,
+          1,
+          'Generated case duplicates another Submit case: ' + problem.title + ' ' + row.label,
+        );
+        included.add(k);
+      }
+    }
+    generatedCount += included.size;
+    submitCount += suite.length;
+  }
+  t.diagnostic(
+    generatedCount +
+      ' generated fixtures retained after deduplication, ' +
+      submitCount +
+      ' total Submit cases',
+  );
+});
+
+test('a pre-existing sample takes precedence over an identical generated input', () => {
+  const generated = generatedCases(75);
+  const first = generated[0],
+    second = generated[1];
+  const existing = [{ ...second, label: 'Earlier fixture', timeLimitMs: 1500 }];
+  const result = appendGenerated(75, [first], existing);
+  assert.equal(result.filter((row) => key(row.input) === key(first.input)).length, 0);
+  assert.deepEqual(
+    result.filter((row) => key(row.input) === key(second.input)),
+    existing,
+  );
+});
+
+test('finite catalogs enumerate all valid parameter choices', () => {
+  for (const [number, cap] of [
+    [22, 8],
+    [51, 9],
+    [52, 9],
+  ]) {
+    const values = generatedCases(number)
+      .map((row) => row.input[0])
+      .sort((a, b) => a - b);
+    assert.deepEqual(
+      values,
+      Array.from({ length: cap }, (_, i) => i + 1),
+    );
+  }
+  const safes = new Set(generatedCases(753).map((row) => key(row.input)));
+  for (let n = 1; n <= 4; n++)
+    for (let k = 1; k <= 10; k++) {
+      assert.equal(safes.has(key([n, k])), k ** n <= 4096);
+    }
+});
+
+test('generated inputs respect coupled bounds on sizes, sums, ranges and multiplicities', () => {
+  for (const {
+    input: [nums, k],
+  } of generatedCases(698)) {
+    assert.ok(1 <= k && k <= nums.length && nums.length <= 16);
+    for (const value of nums)
+      assert.ok(value >= 1 && value <= 10000 && nums.filter((x) => x === value).length <= 4);
+  }
+  for (const {
+    input: [word],
+    expected,
+  } of generatedCases(140)) {
+    assert.ok(word.length >= 1 && word.length <= 20);
+    assert.ok(expected.reduce((total, sentence) => total + sentence.length, 0) <= 100000);
+  }
+  for (const {
+    input: [values],
+  } of generatedCases(47))
+    assert.ok(values.every((value) => value >= -10 && value <= 10));
+  for (const {
+    input: [nums, k],
+  } of generatedCases(410)) {
+    assert.ok(nums.length <= 1000 && k >= 1 && k <= Math.min(50, nums.length));
+  }
+  for (const {
+    input: [gas, cost],
+    expected: start,
+  } of generatedCases(134)) {
+    assert.equal(gas.length, cost.length);
+    assert.ok(gas.every((v) => v >= 0 && v <= 10000) && cost.every((v) => v >= 0 && v <= 10000));
+    let balance = 0;
+    for (let i = 0; i < gas.length; i++) {
+      const station = (start + i) % gas.length;
+      balance += gas[station] - cost[station];
+      assert.ok(balance >= 0, 'Witness start must reach every station');
+    }
+  }
+  for (const {
+    input: [coords],
+  } of generatedCases(1232)) {
+    assert.ok(coords.length >= 2 && coords.length <= 1000);
+    assert.equal(new Set(coords.map(key)).size, coords.length);
+    assert.ok(coords.every((pair) => pair.every((v) => Math.abs(v) <= 10000)));
+  }
+  for (const {
+    input: [names],
+  } of generatedCases(943)) {
+    assert.ok(names.length <= 12 && names.every((w) => /^[a-z]{1,20}$/.test(w)));
+    assert.equal(new Set(names).size, names.length);
+    assert.ok(names.every((w, i) => names.every((other, j) => i === j || !other.includes(w))));
+  }
+  for (const {
+    input: [a, b, c, d, e, f, g, h],
+  } of generatedCases(223)) {
+    assert.ok([a, b, c, d, e, f, g, h].every((x) => Math.abs(x) <= 10000));
+    assert.ok(a <= c && b <= d && e <= g && f <= h);
+  }
+  for (const {
+    input: [n, steps, r, c],
+  } of generatedCases(688)) {
+    assert.ok(n >= 1 && n <= 25 && steps >= 0 && steps <= 100 && r >= 0 && r < n && c >= 0 && c < n);
+  }
+});
+
+test('scale cases retain representative size and algorithmic difficulty characteristics', () => {
+  const holds = (id, match) =>
+    assert.ok(
+      generatedCases(id).some((row) => match(...row.input)),
+      String(id),
+    );
+  holds(239, (nums, k) => nums.length === 100000 && k >= 49000 && k <= 51000);
+  holds(1269, (steps, length) => steps === 500 && length === 1000000);
+  holds(688, (n, steps) => n === 25 && steps === 100);
+  holds(576, (m, n, steps) => m === 50 && n === 50 && steps === 50);
+  holds(1155, (dice, faces, target) => dice === 30 && faces > 1 && target > 1);
+});

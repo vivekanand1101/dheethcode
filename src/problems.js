@@ -2,6 +2,7 @@ import catalog from './bank/catalog.json' with { type: 'json' };
 import published from './bank/public.json' with { type: 'json' };
 import statements from './bank/statements.json' with { type: 'json' };
 import { bankStressCases } from './bank/stress.js';
+import { appendGenerated } from './bank/generated.js';
 import journalCases from './bank/journal-cases.json' with { type: 'json' };
 import edges from './bank/edges.json' with { type: 'json' };
 import { dailyTemperatures } from './daily-temperatures.js';
@@ -67,7 +68,7 @@ const originals = [
       { input: [[-5, 2, 9, 7, 4], -1], expected: [0, 4] },
       { input: [[999999999, -1, 1], 1000000000], expected: [0, 2] },
       { input: [[-999999999, 1, -1], -1000000000], expected: [0, 2] },
-      { input: [largePairInput, 0], expected: [maxLength - 2, maxLength - 1] },
+      { input: [largePairInput, 0], expected: [maxLength - 2, maxLength - 1], timeLimitMs: 1000 },
     ],
   },
   {
@@ -206,7 +207,9 @@ function includeJournal(original, journal) {
     examples: original.examples, explanations: original.explanations,
     publishedExamples: official.examples,
     provenance: journal.provenance,
-    get tests() { return [...original.tests, ...extra, ...(journalCases[original.number] ?? []), ...edges[original.number], ...bankStressCases(original.number)]; },
+    get tests() {
+      return appendGenerated(original.number, original.examples, [...original.tests, ...extra, ...(journalCases[original.number] ?? []), ...edges[original.number], ...bankStressCases(original.number)]);
+    },
   };
 }
 
@@ -219,8 +222,12 @@ export const problems = [
       ...item, ...official,
       category: item.category === 'Stacks & Queues' ? 'Stacks' : item.category,
       description: statements[item.number] ?? item.description,
-      get tests() { return [...item.tests, ...(journalCases[item.number] ?? []), ...edges[item.number], ...bankStressCases(item.number)]; },
+      get tests() {
+        return appendGenerated(item.number, official?.examples ?? item.examples, [...item.tests, ...(journalCases[item.number] ?? []), ...edges[item.number], ...bankStressCases(item.number)]);
+      },
     };
   }),
-  ...originals.filter(item => !journalNumbers.has(item.number)),
+  ...originals.filter(item => !journalNumbers.has(item.number)).map(item => ({
+    ...item, get tests() { return appendGenerated(item.number, item.examples, item.tests); },
+  })),
 ];

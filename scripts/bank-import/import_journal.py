@@ -208,6 +208,13 @@ def journal_variant(paths, cls_name, method, journal, number):
                 continue
             # The journal's recursive 935 variant exceeds local Python recursion
             # limits on its third public example (n=3131). Keep its accepted DP.
+            if number == 115:
+                # Recursive skip branches exhaust the browser stack on long source
+                # strings. The journal contains the same recurrence as a table.
+                method_section = next((h[1] for h in reversed(headings) if h[1].startswith('Method ')), '')
+                if 'bottom-up padded' not in method_section.lower() or 'return dp[0][0]' not in code:
+                    continue
+                heading = method_section
             if number == 935 and 'bottom-up rolling' not in heading.lower():
                 continue
             revision = bool(re.search('revision 3|R3', heading, re.I))

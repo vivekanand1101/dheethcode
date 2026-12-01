@@ -11532,7 +11532,7 @@
     ],
     "method": "numDistinct",
     "starter": "class Solution:\n\n    def numDistinct(self, s: str, t: str) -> int:\n        pass\n",
-    "solution": "class Solution:\n    def numDistinct(self, s: str, t: str) -> int:\n        L1, L2 = len(s), len(t)\n\n        @cache\n        def f(i, j):\n            if j == L2:\n                return 1\n            if i == L1:\n                return 0\n            c = f(i+1, j)\n            if s[i] == t[j]:\n                c += f(i+1, j+1)\n            return c\n\n        return f(0, 0)\n",
+    "solution": "class Solution:\n    def numDistinct(self, s: str, t: str) -> int:\n        L1, L2 = len(s), len(t)\n        if L1 < L2:\n            return 0\n        dp = [[0] * (L2+1) for _ in range(L1+1)]\n        i = 0\n        while i <= L1:\n            dp[i][L2] = 1\n            i += 1\n\n        for i in range(L1-1, -1, -1):\n            for j in range(L2-1, -1, -1):\n                dp[i][j] = dp[i+1][j]\n                if s[i] == t[j]:\n                    dp[i][j] += dp[i+1][j+1]\n        return dp[0][0]\n",
     "hint": "LCS-style counting / two-string subsequence DP.",
     "description": "Count how many distinct subsequences of `s` equal string `t`.",
     "constraints": [],
@@ -11544,8 +11544,8 @@
       "reference": {
         "kind": "journal",
         "file": "solutions/dp/45_0115_distinct_subsequences.md",
-        "line": 120,
-        "section": "Revision 3 — memoized suffix DP (2026-11-10)"
+        "line": 52,
+        "section": "Method 2: Bottom-up padded DP"
       },
       "firstPractice": {
         "date": "2026-07-03"

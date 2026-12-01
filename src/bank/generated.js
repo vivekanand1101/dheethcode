@@ -1,0 +1,34 @@
+// Construct only the selected question's generated cases when Submit asks for them.
+import { backtrackCases } from './generated-backtracking.js';
+import { arrayCases } from './generated-arrays.js';
+import { stateCases } from './generated-state.js';
+import { graphCases } from './generated-graphs.js';
+import { dpCases } from './generated-dp.js';
+import { mathTextCases } from './generated-math-text.js';
+import { nodeCases } from './node-cases.js';
+import { windowCases } from './generated-windows.js';
+
+export function generatedCases(number) {
+  return [
+    ...arrayCases(number),
+    ...backtrackCases(number),
+    ...dpCases(number),
+    ...graphCases(number),
+    ...mathTextCases(number),
+    ...nodeCases(number),
+    ...stateCases(number),
+    ...windowCases(number),
+  ];
+}
+
+export function appendGenerated(number, examples, tests) {
+  const byInput = new Set([...examples, ...tests].map((row) => JSON.stringify(row.input)));
+  const result = [...tests];
+  for (const row of generatedCases(number)) {
+    const key = JSON.stringify(row.input);
+    if (byInput.has(key)) continue;
+    byInput.add(key);
+    result.push(row);
+  }
+  return result;
+}
