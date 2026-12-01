@@ -420,3 +420,24 @@ test('repeated warm runs start with clean Python builtins and files', async () =
   }
   assert.ok(draws.size > 1, 'Snapshot reuse must not replay the same random sequence');
 });
+
+test('linear searches solve the examples and exceed the read budget on large Submit inputs', async t => {
+  for (const [number, methodBody] of [
+    [704, 'def search(self, nums, target):\n        return next((i for i, v in enumerate(nums) if v == target), -1)'],
+    [33, 'def search(self, nums, target):\n        return nums.index(target) if target in nums else -1'],
+    [153, 'def findMin(self, nums):\n        return min(nums)'],
+  ]) {
+    const p = problems.find(item => item.number === number);
+    const code = 'class Solution:\n    ' + methodBody;
+    const ordinary = await run(p, code, p.examples);
+    assert.ok(ordinary.results.length === p.examples.length && ordinary.results.every(r => r.passed));
+    const large = p.tests.filter(row => row.inputReadLimit).at(-1);
+    const { results: [scan] } = await run(p, code, [large]);
+    assert.equal(scan.reason, 'input-read-limit');
+    assert.ok(scan.inputReads > scan.inputReadLimit);
+    const { results: [search] } = await run(p, p.solution, [large]);
+    assert.equal(search.passed, true);
+    assert.ok(search.inputReads <= search.inputReadLimit);
+    t.diagnostic(p.title + ' on ' + large.input[0].length + ' elements: reference ' + search.inputReads + ' reads, linear attempt ' + scan.inputReads + ', limit ' + scan.inputReadLimit);
+  }
+});

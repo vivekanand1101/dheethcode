@@ -18,7 +18,11 @@ The library contains 446 Python 3 questions. The 445 journal exercises appear in
 
 The numbered bank includes 1,038 published examples. Select **Run** to try the default examples or edit your own inputs. **Submit** also checks generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
 
-Across all 446 questions, Submit checks 24,476 fixtures. Each question generates its own reproducible inputs on demand. The median suite has 56 cases. Generate Parentheses and both N-Queens exercises cover every legal input size. Sliding Window Maximum includes 100,000 elements with a window spanning half the array, which makes rescanning every window expensive.
+Across all 446 questions, Submit checks 24,554 fixtures. Each question generates its own reproducible inputs on demand. The median suite has 56 cases. Generate Parentheses and both N-Queens exercises cover every legal input size. Sliding Window Maximum includes 100,000 elements with a window spanning half the array, which makes rescanning every window expensive.
+
+Thirteen problems include three progressively larger inputs with the same difficult pattern. For example, Best Time to Buy and Sell Stock places the highest price before the lowest and the best valid trade near the end in arrays of 256, 8,192 and 100,000 prices. The examples under **Run** stay small.
+
+Binary Search, Search in Rotated Sorted Array, and Find Minimum in Rotated Sorted Array require logarithmic time. On selected **Submit** cases, a list counts input element reads. The limit is `8 × ceil(log₂(n + 1))`, allowing several reads per search step. Indexing, iteration, membership checks and elements requested by slicing or copying count. Reading the length is free. Exceeding the budget produces **Input Read Limit Exceeded**, and the case details show the count. This checks a common source of excess work on these three problems. Other operations in the submission still run under the wall-clock timeout.
 
 The judge uses bundled reference implementations to check custom inputs. The journal exercises include a reproducible weighted-reservoir sampling drill. Bundled third-party reference code carries the [MIT license notice](src/bank/reference-LICENSE.txt).
 
