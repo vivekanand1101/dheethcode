@@ -1,11 +1,32 @@
 """Construct and serialize the node types and judge-provided APIs used in the bank."""
 
 from collections import deque
+from contextlib import contextmanager
+
+
+_case_list_nodes = None
+
+
+@contextmanager
+def linked_node_scope():
+    # Releasing a long chain of Python objects recursively can exhaust the WASM stack.
+    # Hold all original and returned nodes through judging, then unlink them iteratively.
+    global _case_list_nodes
+    previous = _case_list_nodes
+    nodes = _case_list_nodes = []
+    try:
+        yield
+    finally:
+        _case_list_nodes = previous
+        for node in nodes:
+            node.next = None
 
 
 class ListNode:
     def __init__(self, val=0, next=None):
         self.val, self.next = val, next
+        if _case_list_nodes is not None:
+            _case_list_nodes.append(self)
 
 
 class TreeNode:

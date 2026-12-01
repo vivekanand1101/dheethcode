@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build && node scripts/standalone.mjs",
     "preview": "vite preview",
-    "test": "node --test --test-concurrency=1 scripts/test-judge.mjs scripts/test-dashboard.mjs scripts/test-workspace.mjs",
+    "test": "node --test --test-concurrency=1 scripts/test-judge.mjs scripts/test-dashboard.mjs scripts/test-workspace.mjs scripts/test-generated-bank.mjs",
     "test:mobile": "npm run build && node --test scripts/test-mobile.mjs",
     "mac": "npm run build && node scripts/package-mac.mjs",
     "test:desktop": "node scripts/test-desktop.mjs",

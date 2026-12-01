@@ -392,7 +392,7 @@ async function execute(mode) {
   if (moveFocus) resultsTab.focus();
   el('run').disabled = el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = true;
   const code = editor.code();
-  let cases = mode === 'submit' ? [...problem.examples, ...problem.tests] : [];
+  let cases = [];
   execution = null;
   invalidInput = null;
   activeTab = 'results';
@@ -400,7 +400,9 @@ async function execute(mode) {
   el('judge-announcement').textContent = mode === 'submit' ? 'Submitting your solution…' : 'Running your testcases…';
   renderConsole();
   try {
-    if (mode === 'run') {
+    if (mode === 'submit') {
+      cases = [...problem.examples, ...problem.tests];
+    } else {
       try {
         cases = await prepareCases();
       } catch (error) {

@@ -32,6 +32,7 @@ from judge_structures import (
     RandomNode,
     TreeNode,
     graph_rows,
+    linked_node_scope,
     linked_nodes,
     make_graph,
     make_list,
@@ -258,7 +259,7 @@ def grade_case(source, number, method, checker, case, reference_output=False):
                 return random.randint(1, 7)
 
             namespace["rand7"] = rand7
-        with redirect_stdout(capture), redirect_stderr(capture):
+        with redirect_stdout(capture), redirect_stderr(capture), linked_node_scope():
             exec(compiled(source), namespace)
             value = invoke(namespace, number, method, copy.deepcopy(inputs))
             if number and number != 739:

@@ -291,7 +291,7 @@ test('problem navigation offers the description and personal submissions and pre
   const workspace = await browser.newPage();
   try {
     await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
-    await workspace.getByRole('button', { name: /^704\. Binary Search,/ }).click();
+    await workspace.getByRole('button', { name: /^704\. Binary Search\b/ }).click();
     const tabs = workspace.locator('.problem-tabs');
     assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Description', 'Submissions']);
     const body = workspace.locator('#problem');
