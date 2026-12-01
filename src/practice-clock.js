@@ -35,7 +35,7 @@ export function initClock(container) {
     <section class="pc-panel" id="practice-clock-panel" aria-label="Practice timer controls" hidden>
       <div class="pc-modes" aria-label="Timer mode"><button type="button" data-mode="stopwatch">Stopwatch</button><button type="button" data-mode="countdown">Countdown</button></div>
       <div class="pc-time" role="timer" aria-label="Time"></div>
-      <label class="pc-duration">Minutes <input type="number" min="1" max="999" step="1" value="25" required></label>
+      <label class="pc-duration">Minutes <input type="number" name="minutes" inputmode="numeric" autocomplete="off" min="1" max="999" step="1" value="25" required></label>
       <div class="pc-actions"><button class="pc-toggle" type="button"></button><button class="pc-reset" type="button">Reset</button></div>
     </section>
     <span class="pc-live" role="status"></span>`;

@@ -5,6 +5,7 @@ import { problems } from './problems.js';
 import { judge, warmPython } from './runner.js';
 import { inputError } from './validate-input.js';
 import { showDashboard, hideDashboard } from './dashboard.js';
+import { initWorkspacePanes } from './workspace-panes.js';
 import './style.css';
 
 const el = id => document.getElementById(id);
@@ -49,12 +50,14 @@ let selectedExample = 0;
 let activeTab = 'cases';
 let runCases = loadRunCases();
 const preparedCases = new WeakMap();
+let invalidInput;
 let execution = null;
 let busy = false;
 let editor;
 let editorLoading;
 let clockInitialized = false;
 let page = 'description';
+const panes = initWorkspacePanes(el('workspace'), () => editor?.measure());
 const solved = new Set(problems.filter(item => read('solved:' + item.id) === 'yes').map(item => item.id));
 
 function badge(text, kind) {
@@ -197,6 +200,8 @@ function loadRunCases() {
 
 function renderCases(body) {
   const choices = node('div', undefined, 'case-choices');
+  choices.setAttribute('role', 'group');
+  choices.setAttribute('aria-label', 'Testcases');
   runCases.forEach((_, index) => {
     const button = node('button', 'Case ' + (index + 1), 'case-chip');
     button.type = 'button';
@@ -230,6 +235,7 @@ function renderCases(body) {
       selectedExample = Math.min(selectedExample, runCases.length - 1);
       save('cases:' + problem.id, JSON.stringify(runCases));
       renderConsole();
+      el('console-body').querySelector('.case-chip[aria-pressed=true]')?.focus();
     });
     choices.append(remove);
   }
@@ -240,16 +246,41 @@ function renderCases(body) {
     input.value = runCases[selectedExample][index];
     input.rows = 1;
     input.spellcheck = false;
+    input.name = param;
+    input.autocomplete = 'off';
+    input.setAttribute('autocapitalize', 'off');
+    input.setAttribute('autocorrect', 'off');
+    input.setAttribute('translate', 'no');
     input.disabled = busy;
+    const fields = runCases[selectedExample];
     input.addEventListener('input', () => {
-      const fields = runCases[selectedExample];
       fields[index] = input.value;
+      if (invalidInput?.fields === fields) {
+        invalidInput = null;
+        const previous = body.querySelector('[aria-invalid=true]');
+        previous?.removeAttribute('aria-invalid');
+        previous?.removeAttribute('aria-describedby');
+        body.querySelector('.case-error')?.remove();
+      }
       preparedCases.delete(fields);
       save('cases:' + problem.id, JSON.stringify(runCases));
     });
     row.append(node('span', param + ' =', 'data-label'), input);
     body.append(row);
+    if (invalidInput?.fields === fields && invalidInput.fieldIndex === index) {
+      const error = node('p', invalidInput.message, 'case-error');
+      error.id = 'case-input-error';
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', error.id);
+      body.append(error);
+    }
   });
+}
+
+function invalidCase(caseIndex, fieldIndex, detail) {
+  const message = 'Case ' + (caseIndex + 1) + '. ' + detail;
+  invalidInput = {fields: runCases[caseIndex], fieldIndex, message};
+  return new Error(message);
 }
 
 async function prepareCases() {
@@ -260,11 +291,11 @@ async function prepareCases() {
         return JSON.parse(text);
       } catch {
         const example = JSON.stringify(problem.examples[0].input[j]);
-        throw new Error('Case ' + (i + 1) + ' needs a valid ' + problem.params[j] + ' value, for example ' + example + '.');
+        throw invalidCase(i, j, 'Enter a valid ' + problem.params[j] + ' value, for example ' + example + '.');
       }
     });
     const reason = inputError(problem, input);
-    if (reason) throw new Error('Case ' + (i + 1) + '. ' + reason);
+    if (reason) throw invalidCase(i, Math.max(0, problem.params.findIndex(name => reason.startsWith(name + ' '))), reason);
     const key = JSON.stringify(input);
     const known = problem.examples.find(item => JSON.stringify(item.input) === key);
     return known ?? {input, expected: undefined};
@@ -280,7 +311,7 @@ async function prepareCases() {
     for (const [i, item] of custom.entries()) {
       const result = outcome.results[i];
       if (result.error || (problem.checker === 'twoSum' && !result.passed)) {
-        throw new Error('Case ' + (cases.indexOf(item) + 1) + ' does not meet the problem constraints.');
+        throw invalidCase(cases.indexOf(item), 0, 'The inputs must satisfy the problem constraints.');
       }
       item.expected = result.actual;
     }
@@ -309,6 +340,17 @@ function renderResults(body) {
   summary.append(node('strong', heading), node('span', passed + ' / ' + execution.total + ' passed'));
   body.append(summary);
   if (execution.error) body.append(node('pre', String(execution.error), 'traceback'));
+  if (invalidInput && runCases.includes(invalidInput.fields)) {
+    const edit = node('button', 'Edit testcase', 'edit-case');
+    edit.type = 'button';
+    edit.addEventListener('click', () => {
+      selectedExample = runCases.indexOf(invalidInput.fields);
+      activeTab = 'cases';
+      renderConsole();
+      body.querySelector('[aria-invalid=true]')?.focus();
+    });
+    body.append(edit);
+  }
   const firstFailed = execution.results.findIndex(result => !result.passed);
   execution.results.forEach((result, index) => {
     const row = node('details', undefined, 'result-case');
@@ -335,6 +377,7 @@ function renderConsole() {
   examplesTab.setAttribute('aria-pressed', String(activeTab === 'cases'));
   resultsTab.setAttribute('aria-pressed', String(activeTab === 'results'));
   const body = el('console-body');
+  body.setAttribute('aria-label', activeTab === 'cases' ? 'Testcases' : 'Test results');
   body.replaceChildren();
   if (activeTab === 'cases') renderCases(body);
   else renderResults(body);
@@ -344,12 +387,17 @@ async function execute(mode) {
   if (!editor) await editorLoading;
   if (busy || !editor || dashboardOpen) return;
   busy = true;
+  const moveFocus = panes.compact.matches || document.activeElement.closest('.actions');
+  panes.select('tests');
+  if (moveFocus) resultsTab.focus();
   el('run').disabled = el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = true;
   const code = editor.code();
   let cases = mode === 'submit' ? [...problem.examples, ...problem.tests] : [];
   execution = null;
+  invalidInput = null;
   activeTab = 'results';
   el('status').textContent = 'Starting Python…';
+  el('judge-announcement').textContent = mode === 'submit' ? 'Submitting your solution…' : 'Running your testcases…';
   renderConsole();
   try {
     if (mode === 'run') {
@@ -388,6 +436,10 @@ async function execute(mode) {
     busy = false;
     el('run').disabled = el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = false;
     el('status').textContent = '';
+    if (execution) {
+      const passed = execution.results.filter(result => result.passed).length;
+      el('judge-announcement').textContent = invalidInput?.message ?? verdict(execution) + '. ' + passed + ' of ' + execution.total + ' testcases passed.';
+    }
     renderConsole();
   }
 }
@@ -400,15 +452,24 @@ function selectProblem(item) {
   el('problem').scrollTop = 0;
   save('active', item.id);
   execution = null;
+  invalidInput = null;
   selectedExample = 0;
   activeTab = 'cases';
   renderProblem();
   renderEditor();
   renderConsole();
+  panes.select('problem');
+  focusProblemTitle();
 }
 
 let dashboardOpen = false;
+function focusProblemTitle() {
+  const heading = el('problem').querySelector('h1');
+  heading.tabIndex = -1;
+  heading.focus({preventScroll: true});
+}
 function showWorkspace(show) {
+  document.body.classList.toggle('workspace-open', show);
   for (const region of document.querySelectorAll('body > .topbar, body > .workspace')) {
     region.hidden = !show;
   }
@@ -429,6 +490,8 @@ function openLibrary() {
       page = 'description';
       renderProblem();
       el('problem').scrollTop = 0;
+      panes.select('problem');
+      focusProblemTitle();
     } else {
       selectProblem(selection);
     }
@@ -475,6 +538,7 @@ function setupSplitter(id, parentSelector, variable, vertical) {
     const size = Math.round(Math.max(min, Math.min(max, value)));
     parent.style.setProperty(variable, size + '%');
     bar.setAttribute('aria-valuenow', String(size));
+    bar.setAttribute('aria-valuetext', size + '%');
   }
   const initial = Number(read(id));
   if (initial >= min && initial <= max) setSize(initial);
@@ -491,9 +555,11 @@ function setupSplitter(id, parentSelector, variable, vertical) {
   bar.addEventListener('lostpointercapture', () => save(id, bar.getAttribute('aria-valuenow')));
   bar.addEventListener('keydown', event => {
     const keys = vertical ? ['ArrowLeft', 'ArrowRight'] : ['ArrowUp', 'ArrowDown'];
-    if (!keys.includes(event.key)) return;
+    if (![...keys, 'Home', 'End'].includes(event.key)) return;
     event.preventDefault();
-    setSize(Number(bar.getAttribute('aria-valuenow')) + (event.key === keys[0] ? -2 : 2));
+    if (event.key === 'Home') setSize(min);
+    else if (event.key === 'End') setSize(max);
+    else setSize(Number(bar.getAttribute('aria-valuenow')) + (event.key === keys[0] ? -2 : 2));
     save(id, bar.getAttribute('aria-valuenow'));
   });
 }

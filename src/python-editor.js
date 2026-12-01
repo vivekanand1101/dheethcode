@@ -67,7 +67,16 @@ export function createEditor({read, save}) {
       doc: code,
       extensions: [
         vimBindings.of(vimExtension()), basicSetup, python(), indentUnit.of('    '), EditorState.tabSize.of(4), keymap.of([indentWithTab]),
-        EditorView.contentAttributes.of({'aria-label': 'Python solution', spellcheck: 'false'}),
+        EditorView.contentAttributes.of({
+          'aria-label': 'Python solution', 'aria-describedby': 'editor-help', tabindex: '0',
+          autocapitalize: 'off', autocorrect: 'off', spellcheck: 'false', translate: 'no',
+        }),
+        EditorView.domEventObservers({
+          keydown(event, view) {
+            // Vim handles Escape before CodeMirror's normal escape-then-tab behavior.
+            if (vimEnabled && event.key === 'Escape') view.setTabFocusMode(2000);
+          },
+        }),
         EditorView.updateListener.of(update => {
           if (update.selectionSet || update.docChanged) cursorLabel(update.state);
           if (update.docChanged) {

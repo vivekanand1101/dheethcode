@@ -1,0 +1,121 @@
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+
+let browser, server, origin;
+before(async () => {
+  server = await createServer({
+    server: { host: '127.0.0.1', port: 0, hmr: false },
+    cacheDir: 'node_modules/.vite-workspace-tests',
+    logLevel: 'error',
+  });
+  await server.listen();
+  origin = 'http://127.0.0.1:' + server.httpServer.address().port;
+  browser = await chromium.launch(process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' });
+});
+after(async () => {
+  try { await browser?.close(); } finally { await server?.close(); }
+});
+
+async function openProblem(viewport, touch) {
+  const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
+  await page.goto(origin);
+  await page.getByRole('button', { name: /^1\. Two Sum,/ }).click();
+  await page.getByRole('heading', { name: '1. Two Sum', exact: true }).waitFor();
+  return page;
+}
+
+test('phone, landscape and zoom-equivalent widths keep all three workspace panes usable', async () => {
+  const page = await openProblem({width: 390, height: 844}, true);
+  try {
+    for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [932, 430], [320, 225]]) {
+      await page.setViewportSize({width, height});
+      for (const name of ['Problem', 'Code', 'Tests']) {
+        const tab = page.getByRole('tab', {name, exact: true});
+        await tab.tap();
+        assert.equal(await tab.getAttribute('aria-selected'), 'true');
+        await page.getByRole('tabpanel', {name, exact: true}).waitFor();
+        assert.equal(await page.getByRole('tabpanel').count(), 1);
+        assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, width + 'px ' + name);
+      }
+      for (const id of ['library','prev','next','run','submit']) {
+        const box = await page.locator('#' + id).boundingBox();
+        assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, id + ' at ' + width);
+      }
+      const clock = page.getByRole('button', {name: /Practice timer/});
+      await clock.tap();
+      const popup = await page.locator('.pc-panel').boundingBox();
+      assert.ok(popup.x >= 0 && popup.x + popup.width <= width && popup.y + popup.height <= height, 'timer at ' + width);
+      await page.keyboard.press('Escape');
+      assert.equal(await clock.evaluate(button => button === document.activeElement), true);
+    }
+  } finally { await page.close(); }
+});
+
+test('compact workspace supports keyboard navigation, editor escape and testcase correction', async () => {
+  const page = await openProblem({width: 375, height: 667}, true);
+  try {
+    assert.equal(await page.evaluate(() => document.activeElement.tagName), 'H1');
+    const problemTab = page.getByRole('tab', {name:'Problem', exact:true});
+    await problemTab.focus();
+    await page.keyboard.press('ArrowRight');
+    const code = page.getByRole('textbox', {name:'Python solution'});
+    await code.focus();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    assert.equal(await code.evaluate(field => document.activeElement === field), false);
+    await page.locator('#vim-toggle').click();
+    await page.locator('.cm-vim-panel').waitFor();
+    await code.focus();
+    await page.keyboard.press('i');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Tab');
+    assert.equal(await code.evaluate(field => document.activeElement === field), false);
+    await page.locator('#vim-toggle').click();
+
+    await page.getByRole('tab', {name:'Tests', exact:true}).click();
+    await page.getByRole('button', {name:'Add testcase'}).click();
+    await page.locator('textarea[name=target]').fill('xyz');
+    await page.getByRole('button', {name:'Run', exact:true}).click();
+    await page.getByText('Invalid Testcase', {exact:true}).waitFor();
+    await page.getByRole('button', {name:'Edit testcase'}).click();
+    assert.equal(await page.evaluate(() => document.activeElement.name), 'target');
+    const invalid = page.getByRole('textbox', {name:'target ='});
+    assert.equal(await invalid.getAttribute('aria-invalid'), 'true');
+    await invalid.fill('9');
+    assert.equal(await invalid.getAttribute('aria-invalid'), null);
+    await page.getByRole('button', {name:'Remove',exact:true}).click();
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-pressed')), 'true');
+
+    await page.getByRole('tab', {name:'Code',exact:true}).click();
+    await code.focus();
+    await page.keyboard.press('Control+Enter');
+    await page.getByRole('tabpanel', {name:'Tests',exact:true}).waitFor();
+    await page.locator('.summary').waitFor();
+    assert.match(await page.locator('#judge-announcement').textContent(), /testcases passed/);
+  } finally { await page.close(); }
+});
+
+test('desktop splits remain keyboard-resizable and resizing a focused editor preserves the pane', async () => {
+  const page = await openProblem({width: 1280, height: 800}, false);
+  try {
+    assert.equal(await page.getByRole('tabpanel').count(), 0);
+    const handle = page.getByRole('separator', {name:'Problem panel width'});
+    await handle.focus();
+    await page.keyboard.press('End');
+    assert.equal(await handle.getAttribute('aria-valuenow'), '70');
+    await page.keyboard.press('ArrowLeft');
+    assert.equal(await handle.getAttribute('aria-valuenow'), '68');
+    const code = page.getByRole('textbox', {name:'Python solution'});
+    await code.focus();
+    await page.setViewportSize({width: 640, height: 400});
+    await page.getByRole('tabpanel', {name:'Code',exact:true}).waitFor();
+    assert.equal(await code.evaluate(field => field === document.activeElement), true);
+    await page.getByRole('tab', {name:'Tests', exact:true}).click();
+    await page.setViewportSize({width: 1280, height: 800});
+    await page.getByRole('separator', {name:'Code panel height'}).waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'cases-tab');
+  } finally { await page.close(); }
+});

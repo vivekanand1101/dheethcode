@@ -2,51 +2,58 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <link rel="icon" type="image/svg+xml" id="app-icon">
   <meta name="theme-color" content="#f0f0f0">
   <title>Two Sum · Local Code</title>
 </head>
 <body>
   <header class="topbar">
-    <div class="navigation">
+    <a class="workspace-skip" href="#workspace">Skip to workspace</a>
+    <nav class="navigation" aria-label="Problem navigation">
       <button id="home" type="button" class="brand" title="Dashboard" aria-label="Open dashboard">
         <img src="/desktop/icon.svg" width="26" height="26" alt="">
       </button>
       <span class="divider"></span>
-      <button id="library" class="library-button" type="button"><i data-icon="list"></i>Problem List</button>
+      <button id="library" class="library-button" type="button" aria-label="Problem List" title="Problem List"><i data-icon="list"></i><span>Problem List</span></button>
       <button id="prev" class="icon-button" type="button" aria-label="Previous problem" title="Previous problem"><i data-icon="left"></i></button>
       <button id="next" class="icon-button" type="button" aria-label="Next problem" title="Next problem"><i data-icon="right"></i></button>
-    </div>
-    <div class="actions">
-      <button id="run" type="button" title="Run examples (Ctrl or Command + Enter)"><i data-icon="play"></i>Run</button>
-      <button id="submit" type="button" title="Submit (Ctrl or Command + Shift + Enter)"><i data-icon="upload"></i>Submit</button>
+    </nav>
+    <div class="actions" role="group" aria-label="Run solution">
+      <button id="run" type="button" aria-keyshortcuts="Control+Enter Meta+Enter" title="Run examples (Ctrl or Command + Enter)"><i data-icon="play"></i>Run</button>
+      <button id="submit" type="button" aria-keyshortcuts="Control+Shift+Enter Meta+Shift+Enter" title="Submit (Ctrl or Command + Shift + Enter)"><i data-icon="upload"></i>Submit</button>
     </div>
     <div class="workspace-tools">
       <div id="practice-clock"></div>
       <div class="progress"><i data-icon="check"></i><span id="progress-label"></span></div>
     </div>
+    <span id="judge-announcement" class="workspace-sr-only" role="status"></span>
   </header>
-  <main class="workspace">
-    <section class="problem panel" aria-label="Problem">
-      <div class="tab-bar problem-tabs">
-        <button data-page="description" type="button"><i data-icon="doc"></i>Description</button>
-        <button data-page="submissions" type="button"><i data-icon="clock"></i>Submissions</button>
+  <main id="workspace" class="workspace" tabindex="-1" aria-label="Practice workspace">
+    <div class="workspace-switcher" role="tablist" aria-label="Workspace panels">
+      <button id="switch-problem" role="tab" aria-controls="problem-panel" type="button" data-pane="problem">Problem</button>
+      <button id="switch-code" role="tab" aria-controls="code-panel" type="button" data-pane="code">Code</button>
+      <button id="switch-tests" role="tab" aria-controls="tests-panel" type="button" data-pane="tests">Tests</button>
+    </div>
+    <section id="problem-panel" class="problem panel" aria-label="Problem">
+      <div class="tab-bar problem-tabs" role="group" aria-label="Problem views">
+        <button data-page="description" aria-controls="problem" type="button"><i data-icon="doc"></i>Description</button>
+        <button data-page="submissions" aria-controls="problem" type="button"><i data-icon="clock"></i>Submissions</button>
       </div>
-      <div id="problem" class="problem-content"></div>
+      <div id="problem" class="problem-content" tabindex="0" role="region" aria-label="Problem content"></div>
     </section>
     <div id="column-resize" class="splitter vertical" role="separator" aria-label="Problem panel width" aria-orientation="vertical" tabindex="0" aria-valuemin="25" aria-valuemax="70" aria-valuenow="44"></div>
     <div class="right-column">
-      <section class="editor-panel panel" aria-label="Python code editor">
+      <section id="code-panel" class="editor-panel panel" aria-label="Python code editor">
         <div class="panel-bar"><i data-icon="code"></i>Code</div>
         <div class="editor-tools"><span>Python3</span><button id="vim-toggle" type="button" aria-pressed="false" title="Toggle Vim keybindings">Vim</button><span id="save-status"></span></div>
         <div id="editor"></div>
-        <div class="editor-footer"><span id="cursor"></span></div>
+        <div class="editor-footer"><span id="editor-help">Press Escape, then Tab to leave the editor.</span><span id="cursor"></span></div>
       </section>
       <div id="row-resize" class="splitter horizontal" role="separator" aria-label="Code panel height" aria-orientation="horizontal" tabindex="0" aria-valuemin="25" aria-valuemax="75" aria-valuenow="57"></div>
-      <section class="console panel" aria-label="Tests">
-        <div class="tab-bar console-tabs"><button id="cases-tab" type="button"><i data-icon="case"></i>Testcase</button><button id="results-tab" type="button"><i data-icon="terminal"></i>Test Result</button><span id="status" role="status" aria-live="polite"></span></div>
-        <div id="console-body"></div>
+      <section id="tests-panel" class="console panel" aria-label="Tests">
+        <div class="tab-bar console-tabs" role="group" aria-label="Test views"><button id="cases-tab" type="button" aria-controls="console-body"><i data-icon="case"></i>Testcase</button><button id="results-tab" type="button" aria-controls="console-body"><i data-icon="terminal"></i>Test Result</button><span id="status" aria-hidden="true"></span></div>
+        <div id="console-body" tabindex="0" role="region" aria-label="Testcases"></div>
       </section>
     </div>
   </main>
