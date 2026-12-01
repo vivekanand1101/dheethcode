@@ -6,6 +6,7 @@ import { appendGenerated } from './bank/generated.js';
 import journalCases from './bank/journal-cases.json' with { type: 'json' };
 import edges from './bank/edges.json' with { type: 'json' };
 import { dailyTemperatures } from './daily-temperatures.js';
+import { inputReadLimit } from './bank/search-budget.js';
 
 const maxLength = 10_000;
 const largePairInput = Array.from({ length: maxLength }, (_, i) => 2 * i + 1);
@@ -184,6 +185,7 @@ const originals = [
       { input: [[-4, -1, 1, 6], 0], expected: -1 },
       ...[-10_000, 0, 9_998, 9_999, 10_000].map(target => ({
         input: [evenNumbers, target], expected: evenNumbers.indexOf(target),
+        inputReadLimit: inputReadLimit(evenNumbers.length),
       })),
     ],
   },

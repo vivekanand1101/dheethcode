@@ -22,6 +22,7 @@ from contextlib import redirect_stderr, redirect_stdout
 from io import StringIO
 
 from judge_checks import compare
+from judge_input_reads import SearchInput
 from judge_sampling import distribution_error
 from judge_structures import (
     GraphNode,
@@ -242,6 +243,7 @@ def invoke(namespace, number, method, args):
 def grade_case(source, number, method, checker, case, reference_output=False):
     capture = Output()
     result = {"passed": False, "actual": None, "error": None}
+    measured = None
     try:
         inputs = case["input"]
         namespace = PRELUDE.copy()
@@ -261,7 +263,13 @@ def grade_case(source, number, method, checker, case, reference_output=False):
             namespace["rand7"] = rand7
         with redirect_stdout(capture), redirect_stderr(capture), linked_node_scope():
             exec(compiled(source), namespace)
-            value = invoke(namespace, number, method, copy.deepcopy(inputs))
+            args = copy.deepcopy(inputs)
+            if number in (33, 153, 704) and "inputReadLimit" in case and not reference_output:
+                measured = SearchInput(args[0], case["inputReadLimit"])
+                args[0] = measured
+            value = invoke(namespace, number, method, args)
+            if measured is not None:
+                measured.active = False  # Exclude the judge's own validation and display.
             if number and number != 739:
                 value = as_json(value)
             result["passed"] = compare(
@@ -286,6 +294,14 @@ def grade_case(source, number, method, checker, case, reference_output=False):
         result["error"] = "".join(
             traceback.format_list(frames) + traceback.format_exception_only(type(exc), exc)
         ).strip()[:4096]
+    if measured is not None:
+        result.update(inputReads=measured.reads, inputReadLimit=measured.limit)
+        if measured.reads > measured.limit:
+            result.update(
+                passed=False, actual=None, reason="input-read-limit",
+                error=f"Input read limit exceeded. Attempted {measured.reads} element reads "
+                      f"with a limit of {measured.limit} for {len(inputs[0])} elements.",
+            )
     result["output"] = capture.getvalue()
     return result
 

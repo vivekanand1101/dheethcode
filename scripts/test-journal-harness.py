@@ -13,6 +13,134 @@ class JudgeTests(unittest.TestCase):
     def grade(self, number, method, code, inputs, expected):
         return grade_case(code, number, method, "equal", {"input": inputs, "expected": expected})
 
+    def test_binary_search_read_budget_accepts_logarithmic_search(self):
+        values = list(range(-10000, 10000, 2))
+        sources = [
+            """class Solution:
+    def search(self, nums, target):
+        assert isinstance(nums, list)
+        lo, hi = 0, len(nums)
+        while lo < hi:
+            mid = (lo + hi) // 2
+            value = nums[mid]
+            if value < target:
+                lo = mid + 1
+            elif value > target:
+                hi = mid
+            else:
+                return mid
+        return -1""",
+            """class Solution:
+    def search(self, nums, target):
+        def find(lo, hi):
+            if lo > hi:
+                return -1
+            mid = (lo + hi) // 2
+            if nums[mid] == target:
+                return mid
+            if nums[mid] < target:
+                return find(mid+1, hi)
+            return find(lo, mid-1)
+        return find(0, len(nums)-1)""",
+            """class Solution:
+    def search(self, nums, target):
+        i = bisect.bisect_left(nums, target)
+        return i if i < len(nums) and nums[i] == target else -1""",
+            """class Solution:
+    def search(self, nums, target):
+        from bisect import bisect_right
+        i = bisect_right(nums, target) - 1
+        return i if i >= 0 and nums[i] == target else -1""",
+        ]
+        for code in sources:
+            for target in (-10000, -1, 2684, 9998):
+                with self.subTest(code=code, target=target):
+                    case = {"input": [values, target], "expected": values.index(target) if target in values else -1,
+                            "inputReadLimit": 112}
+                    result = grade_case(code, 704, "search", "equal", case)
+                    self.assertTrue(result["passed"], result)
+                    self.assertGreater(result["inputReads"], 0)
+                    self.assertLessEqual(result["inputReads"], 30)
+
+    def test_search_read_limit_tracks_common_list_operations(self):
+        from judge_input_reads import SearchInput
+        import copy
+
+        operations = [
+            (lambda a: len(a), 0, 10),
+            (lambda a: a == [], 0, False),
+            (lambda a: a[-1], 1, 9),
+            (lambda a: 3 in a, 4, True),
+            (lambda a: 40 in a, 10, False),
+            (lambda a: a.index(8, -3), 2, 8),
+            (lambda a: a.count(0), 10, 1),
+            (lambda a: a[6:1:-2], 3, [6, 4, 2]),
+            (lambda a: a.copy(), 10, list(range(10))),
+            (copy.copy, 10, list(range(10))),
+            (copy.deepcopy, 10, list(range(10))),
+            (tuple, 10, tuple(range(10))),
+            (lambda a: list(reversed(a))[:2], 10, [9, 8]),
+            (lambda a: sorted(a)[-1], 10, 9),
+            (lambda a: next(i for i, x in enumerate(a) if x == 5), 6, 5),
+            (lambda a: (a + [])[-1], 10, 9),
+            (lambda a: ([] + a)[0], 10, 0),
+            (lambda a: (2 * a)[10], 20, 0),
+            (lambda a: a * 0, 0, []),
+            (lambda a: a < [0, 2], 2, True),
+            (lambda a: a.sort(reverse=True), 10, None),
+            (lambda a: a.reverse(), 10, None),
+            (lambda a: a.pop(), 1, 9),
+            (lambda a: a.pop(1), 9, 1),
+            (lambda a: a.insert(1, 20), 9, None),
+            (lambda a: a.__delitem__(slice(1, 4)), 9, None),
+            (lambda a: a.__setitem__(slice(3, 5), []), 7, None),
+            (lambda a: a.__setitem__(slice(2, 5), [0, 1, 2]), 3, None),
+            (lambda a: a.clear(), 10, None),
+        ]
+        for operation, reads, expected in operations:
+            with self.subTest(operation=operation):
+                values = SearchInput(range(10), reads)
+                self.assertEqual(operation(values), expected)
+                self.assertEqual(values.reads, reads)
+
+    def test_search_read_limit_separates_work_from_wrong_answers_and_runtime_errors(self):
+        case = {"input": [list(range(2048)), 2000], "expected": 2000, "inputReadLimit": 96}
+        for operation in ["nums.index(target)", "target in nums", "list(nums)", "nums[:]", "set(nums)",
+                          "nums.copy()", "sum(nums)", "sorted(nums)", "nums[::-1]", "nums.count(target)",
+                          "deepcopy(nums)", "nums + []", "nums * 1", "nums.sort()", "nums.reverse()"]:
+            with self.subTest(operation=operation):
+                code = "class Solution:\n def search(self, nums, target):\n  try: " + operation + "\n  except Exception: pass\n  return 2000"
+                result = grade_case(code, 704, "search", "equal", case)
+                self.assertFalse(result["passed"])
+                self.assertEqual(result["reason"], "input-read-limit")
+                self.assertGreater(result["inputReads"], 96)
+                self.assertIn("96", result["error"])
+        wrong = grade_case("class Solution:\n def search(self, nums, target): return -1", 704, "search", "equal", case)
+        self.assertFalse(wrong["passed"])
+        self.assertIsNone(wrong["error"])
+        self.assertNotIn("reason", wrong)
+        returned_input = grade_case("class Solution:\n def search(self, nums, target): return nums", 704, "search", "equal", case)
+        self.assertFalse(returned_input["passed"])
+        self.assertEqual(returned_input["inputReads"], 0)
+        self.assertNotIn("reason", returned_input)
+        broken = grade_case("class Solution:\n def search(self, nums, target): return 1/0", 704, "search", "equal", case)
+        self.assertIn("ZeroDivisionError", broken["error"])
+        self.assertNotIn("reason", broken)
+
+    def test_only_marked_search_fixtures_meter_user_submissions(self):
+        code = "class Solution:\n def search(self, nums, target): return nums.index(target)"
+        plain = {"input": [list(range(500)), 455], "expected": 455}
+        marked = {**plain, "inputReadLimit": 24}
+        for number in (33, 704):
+            self.assertEqual(grade_case(code, number, "search", "equal", marked)["reason"], "input-read-limit")
+        minimum = {"input": [plain["input"][0]], "expected": 0, "inputReadLimit": 24}
+        find_min = "class Solution:\n def findMin(self, nums): return min(nums)"
+        self.assertEqual(grade_case(find_min, 153, "findMin", "equal", minimum)["reason"], "input-read-limit")
+        for number, case, oracle in [(704, plain, False), (704, marked, True), (1, marked, False)]:
+            result = grade_case(code, number, "search", "equal", case, reference_output=oracle)
+            self.assertNotIn("inputReads", result)
+            self.assertEqual(result["actual"], 455)
+
     def test_tree_nodes_and_library_prelude(self):
         code = """class Solution:
     def lowestCommonAncestor(self, root: TreeNode, p: TreeNode, q: TreeNode):
