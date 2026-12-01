@@ -270,3 +270,40 @@ class Solution:
             head.next = previous
             previous, head = head, following
         return previous
+
+    def crackSafe(self, n: int, k: int) -> str:
+        # Vertices are (n-1)-digit prefixes. Traversing each edge spells each
+        # n-digit code once. An explicit stack also handles 4,096 codes.
+        vertices = k ** (n - 1)
+        next_digit = [0] * vertices
+        stack = [(0, "")]
+        trail = []
+        while stack:
+            vertex, digit = stack[-1]
+            if next_digit[vertex] == k:
+                trail.append(stack.pop()[1])
+            else:
+                index = next_digit[vertex]
+                next_digit[vertex] += 1
+                stack.append(((vertex * k + index) % vertices, str(index)))
+        return "0" * (n - 1) + "".join(reversed(trail))
+
+    def validArrangement(self, pairs: list[list[int]]) -> list[list[int]]:
+        from collections import Counter, defaultdict
+        outgoing = defaultdict(list)
+        balance = Counter()
+        for start, end in pairs:
+            outgoing[start].append(end)
+            balance[start] += 1
+            balance[end] -= 1
+
+        start = next((node for node in balance if balance[node] == 1), pairs[0][0])
+        stack = [start]
+        reversed_path = []
+        while stack:
+            current = stack[-1]
+            if outgoing[current]:
+                stack.append(outgoing[current].pop())
+            else:
+                reversed_path.append(stack.pop())
+        return [[reversed_path[i], reversed_path[i - 1]] for i in range(len(reversed_path) - 1, 0, -1)]

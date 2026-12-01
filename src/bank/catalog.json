@@ -4788,7 +4788,7 @@
     ],
     "method": "validArrangement",
     "starter": "class Solution:\n\n    def validArrangement(self, pairs: list[list[int]]) -> list[list[int]]:\n        pass\n",
-    "solution": "class Solution:\n  def validArrangement(self, pairs: list[list[int]]) -> list[list[int]]:\n    ans = []\n    graph = collections.defaultdict(list)\n    outDegree = collections.Counter()\n    inDegrees = collections.Counter()\n\n    for start, end in pairs:\n      graph[start].append(end)\n      outDegree[start] += 1\n      inDegrees[end] += 1\n\n    def getStartNode() -> int:\n      for u in graph.keys():\n        if outDegree[u] - inDegrees[u] == 1:\n          return u\n      return pairs[0][0]  # Arbitrarily choose a node.\n\n    def euler(u: int) -> None:\n      stack = graph[u]\n      while stack:\n        v = stack.pop()\n        euler(v)\n        ans.append([u, v])\n\n    euler(getStartNode())\n    return ans[::-1]\n",
+    "solution": "class Solution:\n    def validArrangement(self, pairs: list[list[int]]) -> list[list[int]]:\n        from collections import Counter, defaultdict\n        outgoing = defaultdict(list)\n        balance = Counter()\n        for start, end in pairs:\n            outgoing[start].append(end)\n            balance[start] += 1\n            balance[end] -= 1\n\n        start = next((node for node in balance if balance[node] == 1), pairs[0][0])\n        stack = [start]\n        reversed_path = []\n        while stack:\n            current = stack[-1]\n            if outgoing[current]:\n                stack.append(outgoing[current].pop())\n            else:\n                reversed_path.append(stack.pop())\n        return [[reversed_path[i], reversed_path[i - 1]] for i in range(len(reversed_path) - 1, 0, -1)]\n",
     "hint": "Valid Arrangement of Pairs (2097)",
     "description": "",
     "constraints": [],
@@ -4798,9 +4798,9 @@
     "checker": "equal",
     "provenance": {
       "reference": {
-        "kind": "walkccc",
-        "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "kind": "local-reference",
+        "file": "scripts/bank-import/local_references.py",
+        "line": 291
       },
       "firstPractice": {
         "date": "2026-05-14"
@@ -4819,7 +4819,7 @@
     ],
     "method": "crackSafe",
     "starter": "class Solution:\n\n    def crackSafe(self, n: int, k: int) -> str:\n        pass\n",
-    "solution": "class Solution:\n  def crackSafe(self, n: int, k: int) -> str:\n    passwordSize = k**n\n    path = '0' * n\n    seen = set()\n    seen.add(path)\n\n    def dfs(path: str) -> str:\n      if len(seen) == passwordSize:\n        return path\n\n      for c in map(str, range(k)):\n        node = path[-n + 1:] + c if n > 1 else c\n        if node not in seen:\n          seen.add(node)\n          res = dfs(path + c)\n          if res:\n            return res\n          seen.remove(node)\n\n    return dfs(path)\n",
+    "solution": "class Solution:\n    def crackSafe(self, n: int, k: int) -> str:\n        # Vertices are (n-1)-digit prefixes. Traversing each edge spells each\n        # n-digit code once. An explicit stack also handles 4,096 codes.\n        vertices = k ** (n - 1)\n        next_digit = [0] * vertices\n        stack = [(0, \"\")]\n        trail = []\n        while stack:\n            vertex, digit = stack[-1]\n            if next_digit[vertex] == k:\n                trail.append(stack.pop()[1])\n            else:\n                index = next_digit[vertex]\n                next_digit[vertex] += 1\n                stack.append(((vertex * k + index) % vertices, str(index)))\n        return \"0\" * (n - 1) + \"\".join(reversed(trail))\n",
     "hint": "Cracking the Safe (753)",
     "description": "",
     "constraints": [],
@@ -4829,9 +4829,9 @@
     "checker": "equal",
     "provenance": {
       "reference": {
-        "kind": "walkccc",
-        "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "kind": "local-reference",
+        "file": "scripts/bank-import/local_references.py",
+        "line": 274
       },
       "firstPractice": {
         "date": "2026-05-14"
