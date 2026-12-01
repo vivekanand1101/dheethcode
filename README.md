@@ -2,7 +2,7 @@
 
 Open **Local Code.app** on your Mac to practice Python 3 offline. The app starts at the problem library. Pick a question, write a solution, and click **Run** to check the examples or your own cases. **Submit** grades against the problem's full suite. Use ⌘ Enter to run or ⌘ Shift Enter to submit.
 
-The dashboard tracks solved questions, submissions, and consecutive local calendar days with at least one submission. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker and stops a case after three seconds.
+The dashboard heatmap counts each accepted submission on its local calendar day, including repeat accepts for the same problem. The streak counts consecutive days with any submission. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker and stops a case after three seconds.
 
 Enable **Vim** in the editor toolbar for modal editing. Open the clock in the problem toolbar to start a stopwatch or set a countdown. Your Vim preference and clock state are saved locally.
 
@@ -14,7 +14,7 @@ The library contains 446 Python 3 questions. The journal contributes 440 Practic
 
 The bank includes all 1,038 examples displayed on the 440 Practice problem pages. Select **Run** to try the default examples or edit your own inputs. **Submit** also checks generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
 
-The Solutions tab identifies archived journal implementations and credited external references. The five exercises outside Practice include an executable weighted-reservoir drill adapted from the journal. [Journal inventory and reference sources](scripts/bank-import/README.md)
+The judge uses the bundled reference implementations to check custom inputs. The five exercises outside Practice include an executable weighted-reservoir drill adapted from the journal. [Journal inventory and reference sources](scripts/bank-import/README.md)
 
 ## Build and test
 
