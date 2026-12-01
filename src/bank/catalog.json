@@ -11626,7 +11626,7 @@
     ],
     "method": "longestArithSeqLength",
     "starter": "class Solution:\n\n    def longestArithSeqLength(self, nums: list[int]) -> int:\n        pass\n",
-    "solution": "class Solution:\n    def longestArithSeqLength(self, nums: list[int]) -> int:\n        L, N = len(nums), nums\n\n        @cache\n        def f(i, d):\n            mx = 1\n            for j in range(i):\n                d2 = N[i]-N[j]\n                if d == d2:\n                    mx = max(mx, 1+f(j, d))\n            return mx\n\n        mx = 1\n        for i in range(L):\n            for j in range(i):\n                mx = max(mx, f(i, N[i]-N[j]))\n        return mx\n",
+    "solution": "class Solution:\n    def longestArithSeqLength(self, nums: List[int]) -> int:\n        L, N = len(nums), nums\n        dp = [defaultdict(lambda: 1) for _ in range(L)]\n        mx = 0\n        for i in range(1, L):\n            for j in range(i):\n                d = N[i]-N[j]\n                dp[i][d] = max(dp[i][d], 1+dp[j][d])\n                mx = max(mx, dp[i][d])\n        return mx\n",
     "hint": "Hashmap sequence DP keyed by difference.",
     "description": "Given `nums`, return the length of the longest arithmetic subsequence.",
     "constraints": [],
@@ -11638,8 +11638,8 @@
       "reference": {
         "kind": "journal",
         "file": "solutions/dp/49_1027_longest_arithmetic_subsequence.md",
-        "line": 85,
-        "section": "Revision 3 variant (2026-11-11): Top-down memo `f(i, d)` — ✅ accepted, 25m, self-grade A"
+        "line": 24,
+        "section": "Accepted solution: Bottom-up per-index difference map"
       },
       "firstPractice": {
         "date": "2026-07-04"
@@ -12037,7 +12037,7 @@
     ],
     "method": "minCut",
     "starter": "class Solution:\n\n    def minCut(self, s: str) -> int:\n        pass\n",
-    "solution": "class Solution:\n    def minCut(self, s: str) -> int:\n        L = len(s)\n        ip = [[False]*L for _ in range(L)]\n        for l in range(1, L+1):\n            for i in range(L-l+1):\n                j = i+l-1\n                if s[i] == s[j] and (l<=3 or ip[i+1][j-1]):\n                    ip[i][j] = True\n\n        dp = [[float(\"inf\")]*L for _ in range(L)]\n\n        for l in range(1, L+1):\n            for i in range(L-l+1):\n                j = i+l-1\n                if ip[i][j]:\n                    dp[i][j] = 0\n                else:\n                    for k in range(i, j):\n                        dp[i][j] = min(dp[i][j], 1+dp[i][k]+dp[k+1][j])\n        return dp[0][L-1]\n",
+    "solution": "class Solution:\n    def minCut(self, s: str) -> int:\n        L = len(s)\n        ip = [[False] * (L) for _ in range(L)]\n        for l in range(1, L+1):\n            for i in range(L-l+1):\n                j = i+l-1\n                if s[i] == s[j] and (l<=3 or ip[i+1][j-1]):\n                    ip[i][j] = True\n        dp = [float(\"inf\")] * (L+1)\n        for i in range(1, L+1):\n            for j in range(i):\n                if ip[j][i-1]:\n                    if j == 0:\n                        dp[i] = 0\n                    else:\n                        dp[i] = min(dp[i], 1+dp[j])\n        return dp[L]\n",
     "hint": "Palindrome precompute + prefix partition/cut DP.",
     "description": "Given `s`, return the minimum number of cuts needed to partition it into palindromic substrings.",
     "constraints": [],
@@ -12049,8 +12049,8 @@
       "reference": {
         "kind": "journal",
         "file": "solutions/dp/66_0132_palindrome_partitioning_ii.md",
-        "line": 69,
-        "section": "Method 3: Full interval-split cut DP — conceptually correct, TLE"
+        "line": 20,
+        "section": "Accepted solution"
       },
       "firstPractice": {
         "date": "2026-07-11"
@@ -12690,7 +12690,7 @@
     ],
     "method": "shortestSuperstring",
     "starter": "class Solution:\n\n    def shortestSuperstring(self, words: list[str]) -> str:\n        pass\n",
-    "solution": "class Solution:\n    def shortestSuperstring(self, words: list[str]) -> str:\n        L, N = len(words), words\n        O = [[0]*L for _ in range(L)]\n        for p in range(L):\n            for n in range(L):\n                for l in range(min(len(N[p]), len(N[n])), -1, -1):\n                    if N[p].endswith(N[n][:l]):\n                        O[p][n] = l\n                        break\n\n        dp = [[float(\"inf\")]*L for _ in range(1<<L)]\n        for i in range(L):\n            dp[1<<i][i] = len(N[i])\n\n        P = [[-1]*(L) for _ in range(1<<L)]\n        for m in range(1<<L):\n            for p in range(L):\n                for n in range(L):\n                    if dp[m][p] == float(\"inf\"):\n                        continue\n                    if m & (1 << n) == 0:\n                        nm = m | (1<<n)\n                        c = dp[m][p] + len(N[n])-O[p][n]\n                        if c < dp[nm][n]:\n                            dp[nm][n] = c\n                            P[nm][n] = p\n        m = (1<<L)-1\n        b = min(dp[m])\n        bi = dp[m].index(b)\n        i = bi\n        o = []\n        while i != -1:\n            o.append(i)\n            x = P[m][i]\n            m ^= (1 << i)\n            i = x\n        o.reverse()\n        a = [N[o[0]]]\n        for j in range(1, L):\n            p = o[j-1]\n            n = o[j]\n            a.append(N[n][O[p][n]:])\n        return \"\".join(a)\n",
+    "solution": "class Solution:\n    def shortestSuperstring(self, words: list[str]) -> str:\n        words = [w for w in words if not any(w != other and w in other for other in words)]\n        L, N = len(words), words\n        O = [[0]*L for _ in range(L)]\n        for p in range(L):\n            for n in range(L):\n                for l in range(min(len(N[p]), len(N[n])), -1, -1):\n                    if N[p].endswith(N[n][:l]):\n                        O[p][n] = l\n                        break\n\n        dp = [[float(\"inf\")]*L for _ in range(1<<L)]\n        for i in range(L):\n            dp[1<<i][i] = len(N[i])\n\n        P = [[-1]*(L) for _ in range(1<<L)]\n        for m in range(1<<L):\n            for p in range(L):\n                for n in range(L):\n                    if dp[m][p] == float(\"inf\"):\n                        continue\n                    if m & (1 << n) == 0:\n                        nm = m | (1<<n)\n                        c = dp[m][p] + len(N[n])-O[p][n]\n                        if c < dp[nm][n]:\n                            dp[nm][n] = c\n                            P[nm][n] = p\n        m = (1<<L)-1\n        b = min(dp[m])\n        bi = dp[m].index(b)\n        i = bi\n        o = []\n        while i != -1:\n            o.append(i)\n            x = P[m][i]\n            m ^= (1 << i)\n            i = x\n        o.reverse()\n        a = [N[o[0]]]\n        for j in range(1, L):\n            p = o[j-1]\n            n = o[j]\n            a.append(N[n][O[p][n]:])\n        return \"\".join(a)\n",
     "hint": "Travelling-salesman-style bitmask DP with `(mask,last)` state and parent reconstruction.",
     "description": "",
     "constraints": [],
@@ -12703,7 +12703,8 @@
         "kind": "journal",
         "file": "solutions/dp/91_0943_find_the_shortest_superstring.md",
         "line": 320,
-        "section": "Revision 3 (2026-11-25) — ✅ accepted, 30m, self-grade B"
+        "section": "Revision 3 (2026-11-25) — ✅ accepted, 30m, self-grade B",
+        "adaptation": "Remove strictly contained words before computing pairwise overlaps."
       },
       "firstPractice": {
         "date": "2026-08-02"
@@ -13256,7 +13257,7 @@
     ],
     "method": "rootCount",
     "starter": "class Solution:\n\n    def rootCount(self, edges: list[list[int]], guesses: list[list[int]], k: int) -> int:\n        pass\n",
-    "solution": "class Solution:\n    def rootCount(self, edges: list[list[int]], guesses: list[list[int]], k: int) -> int:\n        L, N = len(edges)+1, edges\n        g = defaultdict(list)\n        G = defaultdict(list)\n        for u, v in N:\n            g[u].append(v)\n            g[v].append(u)\n        for u, v in guesses:\n            G[u].append(v)\n\n        o = [0]*(L)\n        def f(u, p):\n            for v in g[u]:\n                if v != p:\n                    f(v, u)\n                    if v in G[u]:\n                        o[u] += o[v]+1\n                    else:\n                        o[u] += o[v]\n\n        f(0, None)\n        def f2(u, p):\n            for v in g[u]:\n                if v != p:\n                    if v in G[u] and u not in G[v]:\n                        o[v] = o[u]-1\n                    elif v in G[u] and u in G[v]:\n                        o[v] = o[u]\n                    elif v not in G[u] and u not in G[v]:\n                        o[v] = o[u]\n                    else:\n                        o[v] = o[u]+1\n                    f2(v, u)\n        f2(0, None)\n        return sum(1 for x in o if x >= k)\n",
+    "solution": "class Solution:\n    def rootCount(\n        self,\n        edges: List[List[int]],\n        guesses: List[List[int]],\n        k: int\n    ) -> int:\n        L, G = len(edges)+1, guesses\n        g = defaultdict(list)\n\n        for u, v in edges:\n            g[u].append(v)\n            g[v].append(u)\n\n        G = defaultdict(set)\n        for u, v in guesses:\n            G[u].add(v)\n\n        cg = [0]*L\n\n        def f(u, p):\n            for v in g[u]:\n                if v != p:\n                    f(v,u)\n                    if v in G[u]:\n                        cg[u] += cg[v]+1\n                    else:\n                        cg[u] += cg[v]\n\n        f(0,None)\n\n        def f2(u, p):\n            for v in g[u]:\n                if v != p:\n                    cg[v] = (\n                        cg[u]\n                        - int(v in G[u])\n                        + int(u in G[v])\n                    )\n                    f2(v,u)\n\n        f2(0,None)\n        return sum(1 for x in cg if x >= k)\n",
     "hint": "Rerooting DP with local guess-validity transfer.",
     "description": "",
     "constraints": [],
@@ -13268,8 +13269,8 @@
       "reference": {
         "kind": "journal",
         "file": "solutions/dp/113_2581_count_number_of_possible_root_nodes.md",
-        "line": 142,
-        "section": "Revision 3 (2026-11-27) — ✅ accepted, 20m, self-grade B"
+        "line": 12,
+        "section": "Accepted solution"
       },
       "firstPractice": {
         "date": "2026-08-14"

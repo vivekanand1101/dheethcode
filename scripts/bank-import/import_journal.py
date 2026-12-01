@@ -38,6 +38,14 @@ ADAPTER_PARAMS = {
     235: ['root', 'p', 'q'], 236: ['root', 'p', 'q'], 278: ['n', 'bad'], 297: ['root'], 470: ['n'],
 }
 
+# These archived variants satisfy the largest legal inputs. Later revisions
+# rescan predecessor lists, enumerate all interval cuts, or search lists of guesses.
+PREFERRED_JOURNAL_SECTIONS = {
+    132: 'Accepted solution',
+    1027: 'Accepted solution: Bottom-up per-index difference map',
+    2581: 'Accepted solution',
+}
+
 
 def load_metadata(path):
     records = {}
@@ -206,6 +214,11 @@ def journal_variant(paths, cls_name, method, journal, number):
             context = source[headings[-1].start():block.start()] if headings else ''
             if re.search(r'\b(?:incorrect|rejected|wrong attempt|TLE variant|failed attempt)\b', heading, re.I):
                 continue
+            if number in PREFERRED_JOURNAL_SECTIONS:
+                section = next((h[1] for h in reversed(headings) if h[0].startswith('## ')), '')
+                if section != PREFERRED_JOURNAL_SECTIONS[number]:
+                    continue
+                heading = section
             # The journal's recursive 935 variant exceeds local Python recursion
             # limits on its third public example (n=3131). Keep its accepted DP.
             if number == 115:
@@ -223,7 +236,17 @@ def journal_variant(paths, cls_name, method, journal, number):
     if not options:
         return None
     _, code, path, lineno, heading = max(options, key=lambda item: item[0])
-    return code, {'kind': 'journal', 'file': str(path.relative_to(journal)), 'line': lineno, 'section': heading}
+    reference = {'kind': 'journal', 'file': str(path.relative_to(journal)), 'line': lineno, 'section': heading}
+    if number == 943:
+        # The local statement allows one word to occur inside another.
+        function = next(node for node in ast.walk(ast.parse(code))
+                        if isinstance(node, ast.FunctionDef) and node.name == method)
+        lines = code.splitlines(keepends=True)
+        lines.insert(function.body[0].lineno - 1, ' ' * (function.col_offset + 4) +
+                     'words = [w for w in words if not any(w != other and w in other for other in words)]\n')
+        code = ''.join(lines)
+        reference['adaptation'] = 'Remove strictly contained words before computing pairwise overlaps.'
+    return code, reference
 
 
 def fallback_file(tree, number):
