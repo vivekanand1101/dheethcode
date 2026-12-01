@@ -69,7 +69,8 @@
 .ldb-indicator i { width: 9px; height: 9px; border: 1.4px solid #b6b6b6; border-radius: 50%; }
 .ldb-indicator[data-state=Attempted] i { border-color: #b6801f; background: #f5d18c; }
 .ldb-topic { color: #646464; font-size: 12px; }
-.ldb-level, .ldb-accepted { color: #118364; font-size: 13px; }
+.ldb-level, .ldb-accepted { font-size: 13px; }
+.ldb-accepted { color: #118364; }
 .ldb-empty, .ldb-history-empty { padding: 28px 12px; color: #717171; text-align: center; }
 .ldb-clear { display: block; color: #1479bc !important; margin: 6px auto 0; }
 .ldb-history-row { width: 100%; padding: 12px 10px; display: grid; grid-template-columns: 66px minmax(0,1fr) auto; gap: 9px; align-items: center; text-align: left; border-radius: 7px; }

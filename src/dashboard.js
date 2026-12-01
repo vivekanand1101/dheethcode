@@ -1,3 +1,4 @@
+import { difficultyLabel } from './difficulty.js';
 import './dashboard.css';
 import logoUrl from '../desktop/icon.svg?url';
 
@@ -152,7 +153,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   if (next) {
     find('.ldb-kicker').textContent = entries.length ? (solved.size === problems.length ? 'Practice again' : 'Up next') : 'Start practicing';
     find('.ldb-feature h3').textContent = next.title;
-    find('.ldb-feature p').textContent = [next.difficulty, next.category, 'Python 3'].join('  ·  ');
+    find('.ldb-feature p').replaceChildren(difficultyLabel(next.difficulty), '  ·  ' + next.category + '  ·  Python 3');
     const solveButton = find('.ldb-feature button');
     solveButton.innerHTML = 'Solve problem ' + icon('arrow');
     solveButton.onclick = () => open(next.id);
@@ -214,7 +215,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
         indicator.title = state;
         indicator.innerHTML = state === 'Solved' ? icon('check') : '<i></i>';
         row.setAttribute('aria-label', p.number + '. ' + p.title + ', ' + state + ', ' + p.difficulty);
-        row.append(indicator, textNode('b', p.number + '. ' + p.title), textNode('span', p.category, 'ldb-topic'), textNode('span', p.difficulty, 'ldb-level'));
+        row.append(indicator, textNode('b', p.number + '. ' + p.title), textNode('span', p.category, 'ldb-topic'), difficultyLabel(p.difficulty, 'ldb-level'));
         row.onclick = () => open(p.id);
         results.append(row);
       }

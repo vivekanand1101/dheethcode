@@ -1,3 +1,4 @@
+import { difficultyLabel } from './difficulty.js';
 import referenceLicense from './bank/walkccc-LICENSE.txt?raw';
 import logoUrl from '../desktop/icon.svg?url';
 import { initClock } from './practice-clock.js';
@@ -115,7 +116,7 @@ function renderProblem() {
   body.replaceChildren();
   if (page === 'description') {
     const tags = node('div', undefined, 'tags');
-    tags.append(badge(problem.difficulty, 'difficulty'), disclosure('Topics', problem.category),
+    tags.append(difficultyLabel(problem.difficulty, 'badge difficulty'), disclosure('Topics', problem.category),
       disclosure('Hint', problem.hint));
     if (solved.has(problem.id)) tags.append(badge('Solved', 'solved'));
     body.append(node('h1', problem.number + '. ' + problem.title), tags);

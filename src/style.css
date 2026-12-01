@@ -47,7 +47,11 @@ i[data-icon=code],i[data-icon=case],i[data-icon=terminal] { color: #209656; }
 .problem-content h1 { font-size: 24px; font-weight: 650; line-height: 1.35; letter-spacing: -.5px; margin: 0 0 14px; }
 .tags { display: flex; align-items: center; gap: 6px; margin: 0 0 22px; }
 .badge { padding: 3px 9px; line-height: 1.4; font-size: 12px; border-radius: 25px; display: inline-flex; background: #f2f2f2; }
-.difficulty,.solved { color: #008b86; } .category { color: #555; }
+[data-difficulty="Easy"] { color: #087447; --difficulty-bg: #e3f5ec; }
+[data-difficulty="Medium"] { color: #876300; --difficulty-bg: #fff1b5; }
+[data-difficulty="Hard"] { color: #bf3342; --difficulty-bg: #ffe7e9; }
+.badge.difficulty { background: var(--difficulty-bg, #f2f2f2); }
+.solved { color: #008b86; } .category { color: #555; }
 .statement { margin: 0 0 24px; white-space: pre-line; }
 .problem-content h2 { font-size: 15px; line-height: 1.35; font-weight: 650; margin: 24px 0 10px; }
 .sample { border-left: 2px solid #dedede; padding: 1px 0 1px 13px; font: 13px/1.65 var(--mono); overflow-wrap: anywhere; }
