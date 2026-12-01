@@ -9,22 +9,26 @@ class InputReadLimit(Exception):
     pass
 
 
-class SearchInput(list):
-    """A list for one budgeted case. Reading a slice or copy pays for its elements."""
-
-    def __init__(self, values, limit):
-        super().__init__(values)
+class ReadBudget:
+    def __init__(self, limit):
         self.limit = limit
         self.reads = 0
         self.active = True
 
-    def _charge(self, count):
-        if not self.active:
-            return
-        if self.reads <= self.limit:
-            self.reads += count
-        if self.reads > self.limit:
-            raise InputReadLimit
+    def charge(self, count):
+        if self.active:
+            if self.reads <= self.limit:
+                self.reads += count
+            if self.reads > self.limit:
+                raise InputReadLimit
+
+
+class SearchInput(list):
+    """All arrays in the same search share one allowance for element reads."""
+
+    def __init__(self, values, budget):
+        super().__init__(values)
+        self._charge = budget.charge
 
     def __getitem__(self, key):
         if isinstance(key, slice):

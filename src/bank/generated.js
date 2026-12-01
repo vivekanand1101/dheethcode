@@ -2,7 +2,7 @@
 import { applyWorkBudgets } from './work-budgets.js';
 import { backtrackCases } from './generated-backtracking.js';
 import { binarySearchCases } from './binary-search-cases.js';
-import { rotatedSearchCases } from './search-budget.js';
+import { medianSearchCases, rotatedSearchCases } from './search-budget.js';
 import { scaleLadderCases } from './scale-ladders.js';
 import { arrayCases } from './generated-arrays.js';
 import { stateCases } from './generated-state.js';
@@ -22,6 +22,7 @@ export function generatedCases(number) {
     ...mathTextCases(number),
     ...nodeCases(number),
     ...rotatedSearchCases(number),
+    ...medianSearchCases(number),
     ...stateCases(number),
     ...scaleLadderCases(number),
     ...windowCases(number),

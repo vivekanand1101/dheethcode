@@ -145,8 +145,8 @@ function renderProblem() {
       else line.append(...prose(constraint).childNodes);
       constraints.append(line);
     }
-    if ([33, 153, 704].includes(problem.number)) {
-      constraints.append(node('li', 'On selected Submit cases, the input read limit is 8 × ⌈log₂(n + 1)⌉ elements. Repeated reads and elements copied by slicing count toward the limit. len(nums) is free.'));
+    if ([4, 33, 153, 704].includes(problem.number)) {
+      constraints.append(node('li', 'On selected Submit cases, the input read limit is 8 × ⌈log₂(n + 1)⌉ elements, where n is the total length of the input arrays. Repeated reads and elements copied by slicing count. Reading an array’s length is free.'));
     }
     const {approach, time, notes} = complexityFor(problem.number);
     const explanation = node('details', undefined, 'complexity-notes');

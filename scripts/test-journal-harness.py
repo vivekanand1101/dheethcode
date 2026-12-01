@@ -63,7 +63,7 @@ class JudgeTests(unittest.TestCase):
                     self.assertLessEqual(result["inputReads"], 30)
 
     def test_search_read_limit_tracks_common_list_operations(self):
-        from judge_input_reads import SearchInput
+        from judge_input_reads import ReadBudget, SearchInput
         import copy
 
         operations = [
@@ -99,9 +99,10 @@ class JudgeTests(unittest.TestCase):
         ]
         for operation, reads, expected in operations:
             with self.subTest(operation=operation):
-                values = SearchInput(range(10), reads)
+                budget = ReadBudget(reads)
+                values = SearchInput(range(10), budget)
                 self.assertEqual(operation(values), expected)
-                self.assertEqual(values.reads, reads)
+                self.assertEqual(budget.reads, reads)
 
     def test_search_read_limit_separates_work_from_wrong_answers_and_runtime_errors(self):
         case = {"input": [list(range(2048)), 2000], "expected": 2000, "inputReadLimit": 96}

@@ -33,3 +33,16 @@ export function rotatedSearchCases(number) {
   }
   return cases;
 }
+
+export function medianSearchCases(number) {
+  if (number !== 4) return [];
+  return [[31, 300], [1000, 1000], [953, 47], [1000, 0]].map(([m, n]) => {
+    const left = Array.from({length:m}, (_, i) => 3*i - m);
+    const right = Array.from({length:n}, (_, i) => 2*i - n + 1);
+    const merged = [...left, ...right].sort((a,b) => a-b);
+    const middle = Math.floor(merged.length / 2);
+    const median = merged.length % 2 ? merged[middle] : (merged[middle-1] + merged[middle]) / 2;
+    return {label:'Median across ' + m + ' and ' + n + ' sorted values', input:[left,right],
+      expected:median, inputReadLimit:inputReadLimit(m+n)};
+  });
+}

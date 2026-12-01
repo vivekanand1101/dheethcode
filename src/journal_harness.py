@@ -18,12 +18,12 @@ import string
 import sys
 import traceback
 import typing
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import nullcontext, redirect_stderr, redirect_stdout
 from io import StringIO
 
 from judge_work import WorkMeter
 from judge_checks import compare
-from judge_input_reads import SearchInput
+from judge_input_reads import ReadBudget, SearchInput
 from judge_sampling import distribution_error
 from judge_structures import (
     GraphNode,
@@ -264,23 +264,21 @@ def grade_case(source, number, method, checker, case, reference_output=False):
 
             namespace["rand7"] = rand7
         with redirect_stdout(capture), redirect_stderr(capture), linked_node_scope():
-            exec(compiled(source), namespace)
             args = copy.deepcopy(inputs)
-            if number in (33, 153, 704) and "inputReadLimit" in case and not reference_output:
-                measured = SearchInput(args[0], case["inputReadLimit"])
-                args[0] = measured
+            if number in (4, 33, 153, 704) and "inputReadLimit" in case and not reference_output:
+                measured = ReadBudget(case["inputReadLimit"])
+                for i in range(2 if number == 4 else 1):
+                    args[i] = SearchInput(args[i], measured)
+            code = compiled(source)
             if "workLimit" in case and not reference_output:
-                work = WorkMeter(compiled(source), case["workLimit"])
-                with work:
-                    value = invoke(namespace, number, method, args)
-                    if number and number != 739:
-                        value = as_json(value)  # Include lazy iterators produced by the submission.
-            else:
+                work = WorkMeter(code, case["workLimit"])
+            with work or nullcontext():
+                exec(code, namespace)
                 value = invoke(namespace, number, method, args)
-            if measured is not None:
-                measured.active = False  # Exclude the judge's own validation and display.
-            if work is None and number and number != 739:
-                value = as_json(value)
+                if measured is not None:
+                    measured.active = False  # Exclude the judge's own validation and display.
+                if number and number != 739:
+                    value = as_json(value)  # Include lazy iterators produced by the submission.
             result["passed"] = compare(
                 number, checker, inputs, value, case.get("expected"), method == "__init__"
             )
@@ -309,7 +307,7 @@ def grade_case(source, number, method, checker, case, reference_output=False):
             result.update(
                 passed=False, actual=None, reason="input-read-limit",
                 error=f"Time limit exceeded (input read budget). Attempted {measured.reads} element reads "
-                      f"with a limit of {measured.limit} for {len(inputs[0])} elements.",
+                      f"with a limit of {measured.limit}.",
             )
     if work is not None:
         result["workSteps"] = work.steps
