@@ -126,9 +126,9 @@ test('saved problem statuses survive reload and drive status, topic and search f
   ]);
   for (let launch = 0; launch < 2; launch++) {
     if (launch) await page.reload();
-    await page.getByRole('button', { name: '1. Two Sum, Solved, Easy', exact: true }).waitFor();
-    await page.getByRole('button', { name: '20. Valid Parentheses, Attempted, Easy', exact: true }).waitFor();
-    await page.getByRole('button', { name: '704. Binary Search, Todo, Easy', exact: true }).waitFor();
+    await page.getByRole('button', { name: /^1\. Two Sum\b/ }).and(page.locator('[aria-description="Solved"]')).waitFor();
+    await page.getByRole('button', { name: /^20\. Valid Parentheses\b/ }).and(page.locator('[aria-description="Attempted"]')).waitFor();
+    await page.getByRole('button', { name: /^704\. Binary Search\b/ }).and(page.locator('[aria-description="Todo"]')).waitFor();
     await page.getByText(`1 of ${problems.length} completed`, { exact: true }).waitFor();
     assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
   }
@@ -143,7 +143,7 @@ test('saved problem statuses survive reload and drive status, topic and search f
   assert.match(await rows.innerText(), /Valid Parentheses/);
   await status.selectOption('Todo');
   assert.equal(await rows.count(), problems.length - 2);
-  assert.equal(await page.getByRole('button', { name: '704. Binary Search, Todo, Easy', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: /^704\. Binary Search\b/ }).and(page.locator('[aria-description="Todo"]')).count(), 1);
   await status.selectOption('');
   await page.getByRole('button', { name: /^Stacks/ }).click();
   assert.equal(await rows.count(), problems.filter(p => p.category === 'Stacks').length);

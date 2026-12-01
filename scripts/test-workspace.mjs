@@ -22,7 +22,7 @@ after(async () => {
 async function openProblem(viewport, touch) {
   const page = await browser.newPage({ viewport, hasTouch: touch, isMobile: touch });
   await page.goto(origin);
-  await page.getByRole('button', { name: /^1\. Two Sum,/ }).click();
+  await page.getByRole('button', { name: /^1\. Two Sum\b/ }).click();
   await page.getByRole('heading', { name: '1. Two Sum', exact: true }).waitFor();
   return page;
 }

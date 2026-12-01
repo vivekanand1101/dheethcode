@@ -70,7 +70,7 @@ async function measure(afterEdit) {
     }
     await page.locator('.ldb-problem').first().waitFor();
     const dashboard = Math.round(performance.now() - started);
-    await page.getByRole('button', { name: /^1\. Two Sum,/ }).click();
+    await page.getByRole('button', { name: /^1\. Two Sum\b/ }).click();
     await page.locator('.cm-content').waitFor();
     const editStart = performance.now();
     if (afterEdit) {

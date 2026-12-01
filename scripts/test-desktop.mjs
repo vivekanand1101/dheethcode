@@ -51,7 +51,7 @@ async function close() {
 }
 
 async function choose(problem) {
-  await page.getByRole('button', { name: new RegExp('^' + problem.number + '\\. ' + problem.title + ',') }).click();
+  await page.getByRole('button', { name: new RegExp('^' + problem.number + '\\. ' + problem.title + '\\b') }).click();
   await page.getByRole('heading', { name: problem.number + '. ' + problem.title, exact: true }).waitFor();
 }
 

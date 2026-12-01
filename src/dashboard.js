@@ -54,7 +54,7 @@ function heatmap(container, acceptedCounts, today, firstYear) {
       <div class="ldb-heat-days" role="group" aria-label="Accepted submissions by day"></div>
     </div></div>
     <div class="ldb-heat-footer"><span class="ldb-heat-summary" aria-live="polite"></span>
-      <div class="ldb-heat-legend" aria-label="Daily accepted submissions: zero, one, two to three, four to six, seven or more">
+      <div class="ldb-heat-legend" role="img" aria-label="Daily accepted submissions: zero, one, two to three, four to six, seven or more">
         Less <i data-level="0"></i><i data-level="1"></i><i data-level="2"></i><i data-level="3"></i><i data-level="4"></i> More
       </div>
     </div>`;
@@ -163,8 +163,9 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   dashboard = root;
   root.className = 'ldb';
   root.innerHTML = `
+    <a class="ldb-skip" href="#dashboard-list">Skip to list</a>
     <header class="ldb-header"><div class="ldb-width ldb-bar">
-      <div class="ldb-brand"><img src="${logoUrl}" alt=""><span>Local Code</span></div>
+      <div class="ldb-brand"><img src="${logoUrl}" width="30" height="30" alt=""><span>Local Code</span></div>
       <nav aria-label="Practice dashboard"><button type="button" data-view="problems">Problems</button><button type="button" data-view="submissions">Submissions</button></nav>
       <div class="ldb-env">${icon('code')} Python 3</div>
     </div></header>
@@ -178,16 +179,14 @@ export function showDashboard({ problems, onSelect, history = [] }) {
           <div class="ldb-feature-copy"><span class="ldb-kicker"></span><h3></h3><p></p><button type="button"></button></div>
         </section>
       </section>
-      <div class="ldb-main">
-        <section class="ldb-panel ldb-heatmap" aria-labelledby="accepted-activity"></section>
-        <section class="ldb-listing"></section>
-      </div>
       <aside>
         <section class="ldb-panel ldb-progress"><div class="ldb-card-head"><h2>Your progress</h2></div>
           <div class="ldb-progress-line"><div class="ldb-ring"><strong></strong></div><div><b>Problems solved</b><small></small></div></div>
           <div class="ldb-stats"><div><b class="ldb-attempt-count"></b><small>Submissions</small></div><div><b class="ldb-streak"></b><small>Current streak</small></div></div>
         </section>
       </aside>
+      <section class="ldb-panel ldb-heatmap" aria-labelledby="accepted-activity"></section>
+      <section class="ldb-listing" id="dashboard-list" tabindex="-1"></section>
     </main>`;
   inertSiblings = [...document.body.children].filter(el => el instanceof HTMLElement && !el.inert && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
   inertSiblings.forEach(el => { el.inert = true; });
@@ -223,18 +222,21 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   function renderProblems() {
     listing.innerHTML = `
       <h1>Problem List</h1>
-      <div class="ldb-topics" aria-label="Filter by topic"></div>
+      <div class="ldb-topics" role="group" aria-label="Filter by topic"></div>
       <div class="ldb-filters">
-        <div class="ldb-search">${icon('search')}<input type="search" aria-label="Search problems" placeholder="Search questions"></div>
-        
+        <div class="ldb-search">${icon('search')}<input type="search" aria-label="Search problems" name="query" autocomplete="off" placeholder="Search questions…"></div>
+        <select class="ldb-topic-filter" aria-label="Filter by topic" name="topic"></select>
         <select aria-label="Filter by status"><option value="">All statuses</option><option>Todo</option><option>Attempted</option><option>Solved</option></select>
       </div>
-      <div class="ldb-results" aria-live="polite"></div>`;
+      <span class="ldb-sr" role="status"></span>
+      <div class="ldb-results"></div>`;
     const input = listing.querySelector('input');
-    const statuses = listing.querySelector('select');
+    const statuses = listing.querySelector('[aria-label="Filter by status"]');
+    const topicSelect = listing.querySelector('.ldb-topic-filter');
     const topics = listing.querySelector('.ldb-topics');
     const topicValues = ['', ...new Set(problems.map(p => p.category))];
     for (const value of topicValues) {
+      topicSelect.add(new Option(value || 'All Topics', value));
       const button = textNode('button', value || 'All Topics');
       button.type = 'button';
       button.dataset.topic = value;
@@ -247,6 +249,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
     const results = listing.querySelector('.ldb-results');
     function refresh() {
       search = input.value;
+      topicSelect.value = topic;
       for (const button of topics.children) button.setAttribute('aria-pressed', String(button.dataset.topic === topic));
       status = statuses.value;
       markLibrary('problems');
@@ -255,6 +258,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
         return (!topic || p.category === topic) && (!status || status === state) &&
           (p.number + ' ' + p.title).toLowerCase().includes(search.trim().toLowerCase());
       });
+      listing.querySelector('[role="status"]').textContent = matches.length + (matches.length === 1 ? ' matching problem' : ' matching problems');
       results.innerHTML = '<div class="ldb-row ldb-row-head" aria-hidden="true"><span>Status</span><span>Title</span><span>Topic</span><span>Difficulty</span></div>';
       for (const p of matches) {
         const row = document.createElement('button');
@@ -265,8 +269,9 @@ export function showDashboard({ problems, onSelect, history = [] }) {
         const state = solved.has(p.id) ? 'Solved' : attempted.has(p.id) ? 'Attempted' : 'Todo';
         indicator.dataset.state = state;
         indicator.title = state;
+        indicator.setAttribute('aria-hidden', 'true');
         indicator.innerHTML = state === 'Solved' ? icon('check') : '<i></i>';
-        row.setAttribute('aria-label', p.number + '. ' + p.title + ', ' + state + ', ' + p.difficulty);
+        row.setAttribute('aria-description', state);
         row.append(indicator, textNode('b', p.number + '. ' + p.title), textNode('span', p.category, 'ldb-topic'), difficultyLabel(p.difficulty, 'ldb-level'));
         row.onclick = () => open(p.id);
         results.append(row);
@@ -281,6 +286,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
     }
     input.oninput = refresh;
     statuses.onchange = refresh;
+    topicSelect.onchange = () => { topic = topicSelect.value; refresh(); };
     refresh();
   }
   function renderSubmissions() {

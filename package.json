@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build && node scripts/standalone.mjs",
     "preview": "vite preview",
-    "test": "node --test --test-concurrency=1 scripts/test-judge.mjs scripts/test-dashboard.mjs",
+    "test": "node --test --test-concurrency=1 scripts/test-judge.mjs scripts/test-dashboard.mjs scripts/test-workspace.mjs",
+    "test:mobile": "npm run build && node --test scripts/test-mobile.mjs",
     "mac": "npm run build && node scripts/package-mac.mjs",
     "test:desktop": "node scripts/test-desktop.mjs",
     "record": "node scripts/test-desktop.mjs --record"
@@ -25,6 +26,7 @@
   },
   "devDependencies": {
     "@electron/packager": "20.3.1",
+    "axe-core": "^4.14.1",
     "electron": "45.5.0",
     "playwright-core": "1.65.1",
     "vite": "7.3.8"
