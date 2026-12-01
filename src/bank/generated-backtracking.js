@@ -127,7 +127,7 @@ const rules = {
     const nums = distinct(n,seed); return [[nums], permutations(nums)];
   }],
   47: ['Multiple equal groups separated in the input',8,(n,a,seed) => {
-    const nums = shuffled(series(n,i => i%4-a),seed);
+    const nums = shuffled(series(n,i => i%4-a%10),seed);
     return [[nums], permutations(nums)];
   }],
   77: ['Combinations near both ends of the size range',20,(n,a,seed) => {
@@ -170,8 +170,10 @@ const rules = {
     return [[s],cuts(s,p=>p===[...p].reverse().join(''),rows=>rows)];
   }],
   140: ['Ambiguous word boundaries and unmatched suffixes',20,(n,a,seed) => {
-    const s = 'ab'.repeat(n).slice(0,n-1)+(seed%3 ? 'a' : 'z');
-    const dict = shuffled(['a','b','ab','ba','aba','bab','abba','baba'],seed).slice(0,3+a%4);
+    // A forced suffix keeps the total length of every returned sentence within the output bound.
+    const prefixLength = Math.min(12,n);
+    const s = 'ab'.repeat(n).slice(0,prefixLength-1)+(seed%3 ? 'a' : 'z')+'x'.repeat(n-prefixLength);
+    const dict = [...shuffled(['a','b','ab','ba','aba','bab','abba','baba'],seed).slice(0,3+a%4),'x'];
     return [[s,dict],cuts(s,w=>dict.includes(w),rows=>rows.map(r=>r.join(' ')))];
   }],
   241: ['Different operator orders, preserving duplicate answers',10,(n,a,seed) => {
