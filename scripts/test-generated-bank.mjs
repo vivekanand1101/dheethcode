@@ -166,3 +166,20 @@ test('custom time limits apply only to the measured scale inputs', () => {
     assert.deepEqual(limited.map(row => [row.input[0].length, row.timeLimitMs]), [[length, milliseconds]]);
   }
 });
+
+test('rotated searches grow within the advertised range and grade hits on both sides of the pivot', () => {
+  for (const number of [33,153]) {
+    const p = problems.find(problem => problem.number === number);
+    const large = p.tests.filter(row => row.inputReadLimit);
+    const sizes = new Set();
+    for (const { input: [nums, target], expected, inputReadLimit } of large) {
+      sizes.add(nums.length);
+      assert.equal(new Set(nums).size, nums.length);
+      assert.ok(nums.every(x => Number.isInteger(x) && Math.abs(x) <= 5000));
+      assert.equal(nums.filter((x,i) => x < nums[(i+nums.length-1) % nums.length]).length, 1);
+      assert.equal(expected, number === 33 ? nums.indexOf(target) : Math.min(...nums));
+      assert.equal(inputReadLimit, 8 * Math.ceil(Math.log2(nums.length+1)));
+    }
+    assert.deepEqual([...sizes], [257,1024,4097,5000]);
+  }
+});
