@@ -18,24 +18,23 @@ The library contains 446 Python 3 questions. The 445 journal exercises appear in
 
 The numbered bank includes 1,038 published examples. Select **Run** to try the default examples or edit your own inputs. **Submit** also checks generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
 
-Across all 446 questions, Submit checks 24,554 fixtures. Each question generates its own reproducible inputs on demand. The median suite has 56 cases. Generate Parentheses and both N-Queens exercises cover every legal input size. Sliding Window Maximum includes 100,000 elements with a window spanning half the array, which makes rescanning every window expensive.
+Each question lists an approach and its time complexity below **Constraints**. Open **Approach and analysis** for the algorithm, input variables, and qualifications such as output size, amortized costs and optional follow-ups.
 
-Thirteen problems include three progressively larger inputs with the same difficult pattern. For example, Best Time to Buy and Sell Stock places the highest price before the lowest and the best valid trade near the end in arrays of 256, 8,192 and 100,000 prices. The examples under **Run** stay small.
+**Run** checks examples or personal testcases. **Submit** also measures Python function entries and loop back-edges on three calibrated cases per question. Exceeding a work budget produces **Time Limit Exceeded** with the count in the case details. Limits include headroom for alternative implementations and the input/output size. For example, quadratic dynamic programming is a standard solution to Longest Increasing Subsequence at its 2,500-element bound. The wall-clock timer covers every case, including time spent inside built-ins. Finite tests measure the submitted program on the exercised inputs and cannot prove its asymptotic complexity.
 
-Binary Search, Search in Rotated Sorted Array, and Find Minimum in Rotated Sorted Array require logarithmic time. On selected **Submit** cases, a list counts input element reads. The limit is `8 × ceil(log₂(n + 1))`, allowing several reads per search step. Indexing, iteration, membership checks and elements requested by slicing or copying count. Reading the length is free. Exceeding the budget produces **Input Read Limit Exceeded**, and the case details show the count. This checks a common source of excess work on these three problems. Other operations in the submission still run under the wall-clock timeout.
+Selected search cases also count reads and copies of input elements. Binary Search, two rotated-array searches and Median of Two Sorted Arrays use `8 × ceil(log₂(n + 1))` reads for total input length `n`. Running Sum and Product of Array Except Self allow `8 × n` reads on selected arrays, so repeatedly copying prefixes can exceed the limit. The case details identify the exhausted budget.
 
 The judge uses bundled reference implementations to check custom inputs. The journal exercises include a reproducible weighted-reservoir sampling drill. Bundled third-party reference code carries the [MIT license notice](src/bank/reference-LICENSE.txt).
 
 ## Build and test
 
-This checkout lives in `~/projects/dheethcode2` and has its own Git repository,
-dependencies, build output, and desktop releases. Run commands from this directory.
+Run commands from the repository root.
 The development server uses `http://127.0.0.1:5174`; `npm run preview` serves the
 production build at `http://127.0.0.1:4174`. Both ports are strict so another app
 cannot silently change the address. Browser progress is separate at this origin;
 the renamed desktop app uses its own `dheethcode` profile.
 
-On macOS, install Node.js 24.12+ and run `npm ci`. The Mac build requires Xcode Command Line Tools. It creates a locally signed bundle for the current architecture.
+On macOS, install Node.js 24.12+ and run `npm ci`. Native judge verification requires Python 3.12 or later for execution monitoring. Rebuilding the calibration data requires Python 3.13 to match the bundled interpreter. The Mac build requires Xcode Command Line Tools. It creates a locally signed bundle for the current architecture.
 
 | Command | Purpose |
 | --- | --- |
@@ -43,6 +42,7 @@ On macOS, install Node.js 24.12+ and run `npm ci`. The Mac build requires Xcode 
 | `npm run dev` | Run the frontend with live reload |
 | `npm run build` | Generate the static site and a self-contained `dist/dheethcode.html` |
 | `node scripts/verify-bank.mjs` | Verify every reference solution against its entire local suite using Python 3 |
+| `node scripts/calibrate-work.mjs` | Rebuild per-case budgets with Python 3.13 after changing references, accepted alternatives, or fixtures |
 | `npm test` | Check the question bank, Python grading, dashboard and responsive workspace with installed Google Chrome |
 | `npm run test:mobile` | Build the site and test real phone-sized Run, Submit and persistence in Chrome and WebKit, including automated accessibility checks. Install WebKit once with `npx playwright-core install webkit`. |
 | `node scripts/benchmark-desktop.mjs` | Measure fresh-process dashboard launch and Python Run latency on this Mac |

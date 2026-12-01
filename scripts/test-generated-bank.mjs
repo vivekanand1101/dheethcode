@@ -248,3 +248,14 @@ test('independent small enumerations check histogram thresholds, prefix symmetry
     values.map((v, i) => values.slice(i + 1).filter((other) => other < v).length),
   );
 });
+
+test('every bank entry exposes its reviewed algorithm and has calibrated Submit cases', async () => {
+  const {complexityFor} = await import('../src/bank/complexity.js');
+  for (const p of problems) {
+    const {approach, time, notes} = complexityFor(p.number);
+    assert.ok([approach,time,notes].every(field => typeof field === 'string' && field.trim().length), p.title);
+    const marked = p.tests.filter(row => Number.isSafeInteger(row.workLimit) && row.workLimit > 0);
+    assert.equal(marked.length, 3, p.title + ' needs recalibration if a selected input changes');
+    assert.ok(p.examples.every(row => row.workLimit === undefined), p.title);
+  }
+});

@@ -441,3 +441,41 @@ test('linear searches solve the examples and exceed the read budget on large Sub
     t.diagnostic(p.title + ' on ' + large.input[0].length + ' elements: reference ' + search.inputReads + ' reads, linear attempt ' + scan.inputReads + ', limit ' + scan.inputReadLimit);
   }
 });
+
+test('the same correct quadratic submission passes ordinary cases and hits TLE under the calibrated work budget', async t => {
+  const p = problems.find(row => row.number === 53);
+  const code = `class Solution:
+    def maxSubArray(self, nums):
+        best = nums[0]
+        for i in range(len(nums)):
+            total = 0
+            for j in range(i, len(nums)):
+                total += nums[j]
+                if total > best:
+                    best = total
+        return best`;
+  const marked = p.tests.find(row => row.workLimit && row.input[0].length > 500);
+  assert.ok(marked);
+  const {workLimit, ...ordinary} = marked;
+  assert.equal((await run(p,code,[ordinary])).results[0].passed,true);
+  const [optimal] = (await run(p,p.solution,[marked])).results;
+  const [quadratic] = (await run(p,code,[marked])).results;
+  assert.equal(optimal.passed,true);
+  assert.equal(quadratic.reason,'work-limit');
+  assert.equal(quadratic.workSteps,workLimit+1);
+  t.diagnostic(p.title + ' at n=' + marked.input[0].length + ': reference used ' + optimal.workSteps + ' of ' + workLimit + ' steps; quadratic exhausted the budget.');
+});
+
+test('repeated prefix slicing and a full median merge exceed the published array read budgets', async () => {
+  for (const [id, body] of [
+    [1480, 'def runningSum(self, nums):\n        return [sum(nums[:i+1]) for i in range(len(nums))]'],
+    [4, 'def findMedianSortedArrays(self, a, b):\n        from statistics import median\n        return median(a + b)'],
+  ]) {
+    const p = problems.find(row => row.number === id);
+    const row = p.tests.find(r => r.inputReadLimit);
+    const code = 'class Solution:\n    ' + body;
+    assert.equal((await run(p,code,p.examples)).results.every(r=>r.passed),true);
+    assert.equal((await run(p,code,[row])).results[0].reason,'input-read-limit');
+    assert.equal((await run(p,p.solution,[row])).results[0].passed,true);
+  }
+});

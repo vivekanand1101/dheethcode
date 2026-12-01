@@ -4,6 +4,8 @@ import { once } from 'node:events';
 import { writeFile } from 'node:fs/promises';
 import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
+import standard from './work-alternatives.mjs';
+import extra from './work-alternatives-extra.mjs';
 import { problems } from '../src/problems.js';
 import { inputSignature } from '../src/bank/work-budgets.js';
 
@@ -32,14 +34,15 @@ async function measure(problem, cases, code) {
 
 // The quadratic DP is a standard solution at the stated 2,500-item LIS bound.
 const alternatives = {
-  300: `class Solution:
+  ...standard, ...extra,
+  300: [`class Solution:
     def lengthOfLIS(self, nums):
         lengths = [1] * len(nums)
         for i in range(len(nums)):
             for j in range(i):
                 if nums[j] < nums[i]:
                     lengths[i] = max(lengths[i], lengths[j] + 1)
-        return max(lengths)`,
+        return max(lengths)`],
 };
 const budgets = {};
 try {
@@ -51,11 +54,14 @@ try {
     const quantiles = [1, .98, .96, .94, .92, .85, .7, .5, .25, 0];
     const candidates = [...new Set(quantiles.map(q=>rows[Math.round(q*(rows.length-1))]))];
     const steps = await measure(p,candidates,p.solution);
-    const alt = alternatives[p.number] ? await measure(p,candidates,alternatives[p.number]) : null;
+    for (const code of alternatives[p.number] ?? []) {
+      const alternateSteps = await measure(p, candidates, code);
+      alternateSteps.forEach((count,i) => { steps[i] = Math.max(steps[i],count); });
+    }
     const selected = [];
     for (const [i, {row,index,volume}] of candidates.entries()) {
       // Keep the wall-clock limit alone on cases where tracing an accepted approach is expensive.
-      const baseline = Math.max(steps[i], alt?.[i] ?? 0);
+      const baseline = steps[i];
       if (baseline > 120_000 || volume > 50_000) continue;
       const allowance = Math.max(4096, 16 * baseline, 8 * volume * Math.ceil(Math.log2(volume+1)));
       selected.push([index,inputSignature(row.input),allowance]);

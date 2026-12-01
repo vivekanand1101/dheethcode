@@ -265,7 +265,7 @@ def grade_case(source, number, method, checker, case, reference_output=False):
             namespace["rand7"] = rand7
         with redirect_stdout(capture), redirect_stderr(capture), linked_node_scope():
             args = copy.deepcopy(inputs)
-            if number in (4, 33, 153, 704) and "inputReadLimit" in case and not reference_output:
+            if number in (4, 33, 153, 238, 704, 1480) and "inputReadLimit" in case and not reference_output:
                 measured = ReadBudget(case["inputReadLimit"])
                 for i in range(2 if number == 4 else 1):
                     args[i] = SearchInput(args[i], measured)

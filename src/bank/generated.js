@@ -40,5 +40,12 @@ export function appendGenerated(number, examples, tests) {
     byInput.add(key);
     result.push(row);
   }
+  // Both tasks have single-pass or two-pass solutions. Charge bulk copies as well as indexing.
+  if (number === 1480 || number === 238) {
+    for (const [i, row] of result.entries()) {
+      const length = row.input[0].length;
+      if (length >= 256 && length <= 5000) result[i] = {...row, inputReadLimit: 8 * length};
+    }
+  }
   return applyWorkBudgets(number, result);
 }
