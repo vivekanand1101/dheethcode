@@ -8,6 +8,8 @@ export default defineConfig(({ mode }) => {
   const referenceLicense = readFileSync(new URL('./src/bank/reference-LICENSE.txt', import.meta.url), 'utf8');
   return {
     base: './',
+    server: { host: '127.0.0.1', port: 5174, strictPort: true },
+    preview: { host: '127.0.0.1', port: 4174, strictPort: true },
     plugins: [{
       name: 'reference-license',
       // The static site, standalone download, and desktop bundle share this HTML.

@@ -12,7 +12,7 @@ const burst = args.includes('--burst');
 const budget = args.find(arg => arg.startsWith('--max-repeat-ms='));
 const maxRepeatMs = budget ? Number(budget.split('=')[1]) : undefined;
 if (budget) assert.ok(burst && Number.isFinite(maxRepeatMs) && maxRepeatMs > 0, 'Use --burst with a positive --max-repeat-ms=N');
-const bundle = path.resolve(args.find(arg => !arg.startsWith('--')) ?? `release/Local Code-darwin-${process.arch}/Local Code.app`);
+const bundle = path.resolve(args.find(arg => !arg.startsWith('--')) ?? `release/dheethcode-darwin-${process.arch}/dheethcode.app`);
 const executablePath = path.join(bundle, 'Contents/MacOS', path.basename(bundle, '.app'));
 const twoSum = problems.find(problem => problem.id === 'two-sum');
 const env = { ...process.env };
@@ -53,7 +53,7 @@ async function runFiveTimes(page) {
 }
 
 async function measure(afterEdit) {
-  const profile = await mkdtemp(path.join(tmpdir(), 'local-code-benchmark-'));
+  const profile = await mkdtemp(path.join(tmpdir(), 'dheethcode-benchmark-'));
   let app;
   try {
     const started = performance.now();

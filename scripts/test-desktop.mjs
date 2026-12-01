@@ -7,11 +7,11 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { _electron as electron } from 'playwright-core';
 import { problems } from '../src/problems.js';
 
-const executablePath = path.resolve('release', 'Local Code-darwin-' + process.arch, 'Local Code.app/Contents/MacOS/Local Code');
-const temporary = await mkdtemp(path.join(tmpdir(), 'local-code-desktop-test-'));
+const executablePath = path.resolve('release', 'dheethcode-darwin-' + process.arch, 'dheethcode.app/Contents/MacOS/dheethcode');
+const temporary = await mkdtemp(path.join(tmpdir(), 'dheethcode-desktop-test-'));
 const testHome = path.join(temporary, 'home');
 const customProfile = path.join(temporary, 'custom-profile');
-const defaultProfile = path.join(testHome, 'Library', 'Application Support', 'Local Code');
+const defaultProfile = path.join(testHome, 'Library', 'Application Support', 'dheethcode');
 const videos = [];
 const errors = [];
 const externalRequests = [];
@@ -183,8 +183,8 @@ try {
   if (record) {
     const concatFile = path.join(temporary, 'clips.txt');
     await writeFile(concatFile, videos.map(video => "file '" + video.replaceAll("'", "'\\''") + "'").join('\n'));
-    await mkdir('artifacts', { recursive: true });
-    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concatFile, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', 'artifacts/python-practice-walkthrough.mp4']);
+    await mkdir('release/recordings', { recursive: true });
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concatFile, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', 'release/recordings/python-practice-walkthrough.mp4']);
   }
   console.log('Packaged macOS app passed offline practice and profile migration checks.');
 } finally {

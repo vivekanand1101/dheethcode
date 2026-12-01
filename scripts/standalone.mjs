@@ -10,4 +10,4 @@ const css = output.find(item => item.fileName.endsWith('.css')).source;
 const standalone = html
   .replace(/<script\b[^>]*\bsrc="[^"]+"[^>]*><\/script>/, () => '<script type="module">' + js.replace(/<\/script/gi, '<\\/script') + '</script>')
   .replace(/<link\b[^>]*\brel="stylesheet"[^>]*>/, () => '<style>' + css + '</style>');
-await writeFile('dist/Local Code.html', standalone);
+await writeFile('dist/dheethcode.html', standalone);

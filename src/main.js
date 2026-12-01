@@ -164,7 +164,7 @@ function renderProblem() {
     }
   }
   el('progress-label').textContent = solved.size + ' / ' + problems.length + ' solved';
-  document.title = problem.title + ' · Local Code';
+  document.title = problem.title + ' · dheethcode';
 }
 
 function renderEditor() {
@@ -480,7 +480,7 @@ function openLibrary() {
   if (busy) return;
   dashboardOpen = true;
   showWorkspace(false);
-  document.title = 'Problem List · Local Code';
+  document.title = 'Problem List · dheethcode';
   const history = problems.flatMap(item => submissions(item.id).map(record => ({
     problemId: item.id, passed: record.accepted, date: new Date(record.at).toISOString(),
   })));
@@ -497,7 +497,7 @@ function openLibrary() {
     } else {
       selectProblem(selection);
     }
-    document.title = selection.title + ' · Local Code';
+    document.title = selection.title + ' · dheethcode';
     if (!editor) renderEditor();
     warmPython();
     if (!clockInitialized) {

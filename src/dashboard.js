@@ -165,7 +165,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   root.innerHTML = `
     <a class="ldb-skip" href="#dashboard-list">Skip to list</a>
     <header class="ldb-header"><div class="ldb-width ldb-bar">
-      <div class="ldb-brand"><img src="${logoUrl}" width="30" height="30" alt=""><span>Local Code</span></div>
+      <div class="ldb-brand"><img src="${logoUrl}" width="30" height="30" alt=""><span>dheethcode</span></div>
       <nav aria-label="Practice dashboard"><button type="button" data-view="problems">Problems</button><button type="button" data-view="submissions">Submissions</button></nav>
       <div class="ldb-env">${icon('code')} Python 3</div>
     </div></header>
@@ -191,7 +191,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
   inertSiblings = [...document.body.children].filter(el => el instanceof HTMLElement && !el.inert && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
   inertSiblings.forEach(el => { el.inert = true; });
   document.body.append(root);
-  document.title = 'Problems · Local Code';
+  document.title = 'Problems · dheethcode';
   const find = selector => root.querySelector(selector);
   find('.ldb-attempt-count').textContent = entries.length;
   find('.ldb-streak').textContent = streak + (streak === 1 ? ' day' : ' days');
@@ -314,7 +314,7 @@ export function showDashboard({ problems, onSelect, history = [] }) {
     find('.ldb-feature').hidden = view !== 'problems' || !next;
     if (view === 'problems') renderProblems();
     else renderSubmissions();
-    document.title = (view === 'problems' ? 'Problems' : 'Submissions') + ' · Local Code';
+    document.title = (view === 'problems' ? 'Problems' : 'Submissions') + ' · dheethcode';
     root.scrollTop = 0;
   }
   nav.forEach(button => { button.onclick = () => showView(button.dataset.view); });

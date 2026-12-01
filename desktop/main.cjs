@@ -15,7 +15,7 @@ function createWindow() {
     minWidth: 760,
     minHeight: 540,
     backgroundColor: '#f4f4f4',
-    title: 'Local Code',
+    title: 'dheethcode',
     webPreferences: { sandbox: true, nodeIntegration: false, contextIsolation: true },
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));

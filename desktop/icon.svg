@@ -1,11 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 128 128">
   <defs>
-    <linearGradient id="tile" x2=".85" y2="1" gradientUnits="objectBoundingBox">
-      <stop stop-color="#225a58"/>
-      <stop offset="1" stop-color="#102e36"/>
+    <linearGradient id="tile" x1="18" y1="8" x2="105" y2="124" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#effbf5"/>
+      <stop offset="1" stop-color="#ceeae3"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="39" y1="30" x2="84" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#8591d3"/>
+      <stop offset="1" stop-color="#6578bc"/>
     </linearGradient>
   </defs>
-  <rect x="6" y="6" width="116" height="116" rx="27" fill="url(#tile)"/>
-  <path d="M35 37 51 29v50h25l-8 14H35z" fill="#f6faf1"/>
-  <path d="M67 43h26l-8 15H59z" fill="#83f4be"/>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#tile)"/>
+  <rect x="6.75" y="6.75" width="114.5" height="114.5" rx="27.25" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.5"/>
+  <path d="M84 31v48c0 9-7 16-16 16H56L34 73l22-22h12c9 0 16 7 16 16" fill="none" stroke="url(#ink)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
