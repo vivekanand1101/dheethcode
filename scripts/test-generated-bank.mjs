@@ -160,7 +160,7 @@ test('scale cases retain representative size and algorithmic difficulty characte
 });
 
 test('custom time limits apply only to the measured scale inputs', () => {
-  for (const [number, length, milliseconds] of [[1, 10000, 1000], [421, 85000, 10000], [2097, 100000, 10000]]) {
+  for (const [number, length, milliseconds] of [[1, 10000, 1000], [315, 100000, 10000], [421, 85000, 10000], [2097, 100000, 10000]]) {
     const problem = problems.find(item => item.number === number);
     const limited = [...problem.examples, ...problem.tests].filter(row => row.timeLimitMs !== undefined);
     assert.deepEqual(limited.map(row => [row.input[0].length, row.timeLimitMs]), [[length, milliseconds]]);
