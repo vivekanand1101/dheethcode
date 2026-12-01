@@ -3284,7 +3284,7 @@
     ],
     "method": "reverseList",
     "starter": "class Solution:\n\n    def reverseList(self, head: ListNode | None) -> ListNode | None:\n        pass\n",
-    "solution": "class Solution:\n  def reverseList(self, head: ListNode | None) -> ListNode | None:\n    if not head or not head.next:\n      return head\n\n    newHead = self.reverseList(head.next)\n    head.next.next = head\n    head.next = None\n    return newHead\n",
+    "solution": "class Solution:\n    def reverseList(self, head):\n        previous = None\n        while head:\n            following = head.next\n            head.next = previous\n            previous, head = head, following\n        return previous\n",
     "hint": "Reversal",
     "description": "",
     "constraints": [],
@@ -3294,9 +3294,9 @@
     "checker": "equal",
     "provenance": {
       "reference": {
-        "kind": "walkccc",
-        "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "kind": "local-reference",
+        "file": "scripts/bank-import/local_references.py",
+        "line": 266
       },
       "firstPractice": {
         "date": "2026-05-04"
