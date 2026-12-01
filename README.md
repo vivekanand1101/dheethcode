@@ -14,6 +14,8 @@ On a phone, use **Problem**, **Code**, and **Tests** to switch workspace panels.
 
 ## Question bank
 
+The desktop and web builds can include a private offline copy of each question. Put the saved record for a question in `.local/statements/<problem-number>.json` before building. Each record has a title and a tree of text and formatting elements. The reader loads it when you open the question, including its examples, explanations, diagrams, constraints, and follow-ups. With no saved copy, it displays the bundled practice description. Git ignores the private records.
+
 The library contains 446 Python 3 questions and 24,833 Submit fixtures. The 445 journal exercises appear in order of first recorded practice, followed by an extra Two Sum exercise. Search by title or problem number, or filter by topic. Dashboard progress reflects attempts made in the app.
 
 The numbered bank includes 1,038 published examples. Select **Run** to try the default examples or edit your own inputs. **Submit** also checks generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
