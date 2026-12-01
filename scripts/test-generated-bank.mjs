@@ -183,3 +183,68 @@ test('rotated searches grow within the advertised range and grade hits on both s
     assert.deepEqual([...sizes], [257,1024,4097,5000]);
   }
 });
+
+test('scale ladders exercise the intended increasing input sizes', () => {
+  const largestSizes = new Map([
+    [3, 100000],
+    [42, 20000],
+    [84, 100000],
+    [121, 100000],
+    [139, 299],
+    [239, 100000],
+    [283, 10000],
+    [300, 2500],
+    [315, 100000],
+    [525, 100000],
+    [560, 20000],
+    [1235, 50000],
+    [1482, 100000],
+  ]);
+  for (const [number, max] of largestSizes) {
+    const problem = problems.find((p) => p.number === number);
+    const rows = problem.tests.filter((row) => row.scaleSize !== undefined);
+    const sizes = rows.map((row) => row.input[0].length);
+    assert.equal(sizes.length, 3, problem.title);
+    assert.ok(sizes[0] < sizes[1] && sizes[1] < sizes[2], problem.title);
+    assert.equal(sizes[2], max, problem.title);
+    assert.deepEqual(
+      rows.map((row) => row.scaleSize),
+      sizes,
+      problem.title,
+    );
+  }
+});
+
+test('independent small enumerations check histogram thresholds, prefix symmetry and inversion counts', () => {
+  const first = (number) => problems.find((p) => p.number === number).tests.find((row) => row.scaleSize);
+  const histogram = first(84);
+  const bars = histogram.input[0];
+  let area = 0;
+  for (let i = 0; i < bars.length; i++) {
+    let low = Infinity;
+    for (let j = i; j < bars.length; j++) {
+      low = Math.min(low, bars[j]);
+      area = Math.max(area, low * (j - i + 1));
+    }
+  }
+  assert.equal(histogram.expected, area);
+
+  const sums = first(560);
+  const [nums, k] = sums.input;
+  let count = 0;
+  for (let i = 0; i < nums.length; i++) {
+    let sum = 0;
+    for (let j = i; j < nums.length; j++) {
+      sum += nums[j];
+      if (sum === k) count++;
+    }
+  }
+  assert.equal(sums.expected, count);
+
+  const ranks = first(315);
+  const values = ranks.input[0];
+  assert.deepEqual(
+    ranks.expected,
+    values.map((v, i) => values.slice(i + 1).filter((other) => other < v).length),
+  );
+});
