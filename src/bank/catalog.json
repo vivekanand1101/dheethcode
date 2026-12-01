@@ -1589,7 +1589,7 @@
     ],
     "method": "splitArray",
     "starter": "class Solution:\n\n    def splitArray(self, nums: list[int], k: int) -> int:\n        pass\n",
-    "solution": "class Solution:\n  def splitArray(self, nums: list[int], k: int) -> int:\n    prefix = list(itertools.accumulate(nums, initial=0))\n\n    @functools.lru_cache(None)\n    def dp(i: int, k: int) -> int:\n      \"\"\"\n      Returns the minimum of the maximum sum to split the first i numbers into\n      k groups.\n      \"\"\"\n      if k == 1:\n        return prefix[i]\n      return min(max(dp(j, k - 1), prefix[i] - prefix[j])\n                 for j in range(k - 1, i))\n\n    return dp(len(nums), k)\n",
+    "solution": "class Solution:\n    def splitArray(self, nums: list[int], k: int) -> int:\n        low, high = max(nums), sum(nums)\n        while low < high:\n            limit = (low + high) // 2\n            pieces = 1\n            subtotal = 0\n            for value in nums:\n                if subtotal + value > limit:\n                    pieces += 1\n                    subtotal = 0\n                subtotal += value\n            if pieces <= k:\n                high = limit\n            else:\n                low = limit + 1\n        return low\n",
     "hint": "Binary search",
     "description": "",
     "constraints": [],
@@ -1599,9 +1599,9 @@
     "checker": "equal",
     "provenance": {
       "reference": {
-        "kind": "walkccc",
-        "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "kind": "local-reference",
+        "file": "scripts/bank-import/local_references.py",
+        "line": 365
       },
       "firstPractice": {
         "date": "2026-04-08"
@@ -2023,7 +2023,7 @@
     ],
     "method": "isBalanced",
     "starter": "class Solution:\n\n    def isBalanced(self, root: TreeNode | None) -> bool:\n        pass\n",
-    "solution": "class Solution:\n  def isBalanced(self, root: TreeNode | None) -> bool:\n    if not root:\n      return True\n\n    def maxDepth(root: TreeNode | None) -> int:\n      if not root:\n        return 0\n      return 1 + max(maxDepth(root.left), maxDepth(root.right))\n\n    return (abs(maxDepth(root.left) - maxDepth(root.right)) <= 1 and\n            self.isBalanced(root.left) and\n            self.isBalanced(root.right))\n",
+    "solution": "class Solution:\n    def isBalanced(self, root) -> bool:\n        # Postorder calculates each height once. The explicit stack handles a skewed tree.\n        pending = [(root, False)]\n        heights = []\n        while pending:\n            node, children_done = pending.pop()\n            if node is None:\n                heights.append(0)\n            elif children_done:\n                right = heights.pop()\n                left = heights.pop()\n                if abs(left - right) > 1:\n                    return False\n                heights.append(1 + max(left, right))\n            else:\n                pending.extend(((node, True), (node.right, False), (node.left, False)))\n        return True\n",
     "hint": "DFS basics",
     "description": "",
     "constraints": [],
@@ -2033,9 +2033,9 @@
     "checker": "equal",
     "provenance": {
       "reference": {
-        "kind": "walkccc",
-        "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "kind": "local-reference",
+        "file": "scripts/bank-import/local_references.py",
+        "line": 311
       },
       "firstPractice": {
         "date": "2026-04-11"
@@ -2389,7 +2389,7 @@
     ],
     "method": "kthSmallest",
     "starter": "class Solution:\n\n    def kthSmallest(self, root: TreeNode | None, k: int) -> int:\n        pass\n",
-    "solution": "class Solution:\n  def kthSmallest(self, root: TreeNode | None, k: int) -> int:\n    def countNodes(root: TreeNode | None) -> int:\n      if not root:\n        return 0\n      return 1 + countNodes(root.left) + countNodes(root.right)\n\n    leftCount = countNodes(root.left)\n\n    if leftCount == k - 1:\n      return root.val\n    if leftCount >= k:\n      return self.kthSmallest(root.left, k)\n    return self.kthSmallest(root.right, k - 1 - leftCount)  # leftCount < k\n",
+    "solution": "class Solution:\n    def kthSmallest(self, root, k: int) -> int:\n        pending = []\n        node = root\n        while pending or node is not None:\n            while node is not None:\n                pending.append(node)\n                node = node.left\n            node = pending.pop()\n            k -= 1\n            if k == 0:\n                return node.val\n            node = node.right\n        raise ValueError(\"k exceeds the node count\")\n",
     "hint": "BST",
     "description": "",
     "constraints": [],
@@ -2399,9 +2399,9 @@
     "checker": "equal",
     "provenance": {
       "reference": {
-        "kind": "walkccc",
-        "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "kind": "local-reference",
+        "file": "scripts/bank-import/local_references.py",
+        "line": 351
       },
       "firstPractice": {
         "date": "2026-04-18"
@@ -2608,7 +2608,7 @@
     ],
     "method": "pathSum",
     "starter": "class Solution:\n\n    def pathSum(self, root: TreeNode | None, targetSum: int) -> list[list[int]]:\n        pass\n",
-    "solution": "class Solution:\n  def pathSum(self, root: TreeNode, summ: int) -> list[list[int]]:\n    ans = []\n\n    def dfs(root: TreeNode, summ: int, path: list[int]) -> None:\n      if not root:\n        return\n      if root.val == summ and not root.left and not root.right:\n        ans.append(path + [root.val])\n        return\n\n      dfs(root.left, summ - root.val, path + [root.val])\n      dfs(root.right, summ - root.val, path + [root.val])\n\n    dfs(root, summ, [])\n    return ans\n",
+    "solution": "class Solution:\n    def pathSum(self, root, targetSum: int) -> list[list[int]]:\n        if root is None:\n            return []\n        pending = [(root, targetSum, False)]\n        path = []\n        matches = []\n        while pending:\n            node, remaining, leaving = pending.pop()\n            if leaving:\n                path.pop()\n                continue\n            path.append(node.val)\n            remaining -= node.val\n            if node.left is None and node.right is None and remaining == 0:\n                matches.append(path.copy())\n            pending.append((node, remaining, True))\n            if node.right is not None:\n                pending.append((node.right, remaining, False))\n            if node.left is not None:\n                pending.append((node.left, remaining, False))\n        return matches\n",
     "hint": "Path",
     "description": "",
     "constraints": [],
@@ -2618,9 +2618,9 @@
     "checker": "equal",
     "provenance": {
       "reference": {
-        "kind": "walkccc",
-        "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "kind": "local-reference",
+        "file": "scripts/bank-import/local_references.py",
+        "line": 329
       },
       "firstPractice": {
         "date": "2026-04-19"
@@ -4573,7 +4573,7 @@
     ],
     "method": "numBusesToDestination",
     "starter": "class Solution:\n\n    def numBusesToDestination(self, routes: list[list[int]], source: int, target: int) -> int:\n        pass\n",
-    "solution": "class Solution:\n  def numBusesToDestination(\n      self,\n      routes: list[list[int]],\n      source: int,\n      target: int,\n  ) -> int:\n    if source == target:\n      return 0\n\n    graph = collections.defaultdict(list)\n    usedBuses = set()\n\n    for i in range(len(routes)):\n      for route in routes[i]:\n        graph[route].append(i)\n\n    q = collections.deque([source])\n\n    step = 1\n    while q:\n      for _ in range(len(q)):\n        for bus in graph[q.popleft()]:\n          if bus in usedBuses:\n            continue\n          usedBuses.add(bus)\n          for nextRoute in routes[bus]:\n            if nextRoute == target:\n              return step\n            q.append(nextRoute)\n      step += 1\n\n    return -1\n",
+    "solution": "class Solution:\n    def numBusesToDestination(self, routes: list[list[int]], source: int, target: int) -> int:\n        from collections import defaultdict, deque\n        if source == target:\n            return 0\n        routes_by_stop = defaultdict(list)\n        for index, route in enumerate(routes):\n            for stop in route:\n                routes_by_stop[stop].append(index)\n        queue = deque([(source, 0)])\n        used_routes = set()\n        seen_stops = {source}\n        while queue:\n            stop, rides = queue.popleft()\n            for route in routes_by_stop[stop]:\n                if route in used_routes:\n                    continue\n                used_routes.add(route)\n                for next_stop in routes[route]:\n                    if next_stop == target:\n                        return rides + 1\n                    if next_stop not in seen_stops:\n                        seen_stops.add(next_stop)\n                        queue.append((next_stop, rides + 1))\n        return -1\n",
     "hint": "Bus Routes (815)",
     "description": "",
     "constraints": [],
@@ -4583,9 +4583,9 @@
     "checker": "equal",
     "provenance": {
       "reference": {
-        "kind": "walkccc",
-        "license": "MIT",
-        "copyright": "Copyright (c) 2022 Peng-Yu Chen"
+        "kind": "local-reference",
+        "file": "scripts/bank-import/local_references.py",
+        "line": 382
       },
       "firstPractice": {
         "date": "2026-05-13"

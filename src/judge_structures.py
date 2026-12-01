@@ -5,21 +5,25 @@ from contextlib import contextmanager
 
 
 _case_list_nodes = None
+_case_tree_nodes = None
 
 
 @contextmanager
 def linked_node_scope():
     # Releasing a long chain of Python objects recursively can exhaust the WASM stack.
     # Hold all original and returned nodes through judging, then unlink them iteratively.
-    global _case_list_nodes
-    previous = _case_list_nodes
-    nodes = _case_list_nodes = []
+    global _case_list_nodes, _case_tree_nodes
+    previous = _case_list_nodes, _case_tree_nodes
+    list_nodes = _case_list_nodes = []
+    tree_nodes = _case_tree_nodes = []
     try:
         yield
     finally:
-        _case_list_nodes = previous
-        for node in nodes:
+        _case_list_nodes, _case_tree_nodes = previous
+        for node in list_nodes:
             node.next = None
+        for node in tree_nodes:
+            node.left = node.right = None
 
 
 class ListNode:
@@ -32,6 +36,8 @@ class ListNode:
 class TreeNode:
     def __init__(self, val=0, left=None, right=None):
         self.val, self.left, self.right = val, left, right
+        if _case_tree_nodes is not None:
+            _case_tree_nodes.append(self)
 
 
 class GraphNode:

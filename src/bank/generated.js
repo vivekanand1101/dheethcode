@@ -9,6 +9,7 @@ import { stateCases } from './generated-state.js';
 import { graphCases } from './generated-graphs.js';
 import { dpCases } from './generated-dp.js';
 import { mathTextCases } from './generated-math-text.js';
+import { referenceShapeCases } from './reference-shapes.js';
 import { nodeCases } from './node-cases.js';
 import { windowCases } from './generated-windows.js';
 
@@ -26,6 +27,7 @@ export function generatedCases(number) {
     ...stateCases(number),
     ...scaleLadderCases(number),
     ...windowCases(number),
+    ...referenceShapeCases(number),
   ];
 }
 

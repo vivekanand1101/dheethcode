@@ -223,7 +223,7 @@ export default {
   410: [
     "Binary-search the maximum piece sum and count required pieces with a greedy scan.",
     "O(n log(S + 1))",
-    "S is the total of n nonnegative values. A feasible partition using fewer than k pieces can be split further. The reference instead uses partition DP with O(k n²) worst-case time.",
+    "S is the total of n nonnegative values. A feasible partition using fewer than k pieces can be split further.",
   ],
   4: [
     "Binary-search a partition of the shorter sorted array and read the middle boundary values.",
@@ -293,7 +293,7 @@ export default {
   110: [
     "Compute subtree heights bottom-up and propagate an imbalance marker.",
     "O(n)",
-    "Each of n nodes is checked once. The reference recomputes descendant heights at successive ancestors, adding repeated subtree visits.",
+    "Each of n nodes is checked once. The explicit postorder stack also handles one-sided trees without recursive calls.",
   ],
   94: [
     "Use a stack to visit left subtree, node, then right subtree.",
@@ -353,7 +353,7 @@ export default {
   230: [
     "Traverse in ascending order with a stack, stopping after the kth node.",
     "O(h + k), capped by O(n)",
-    "h is the BST height. At most k nodes are popped and one root-to-leaf path can remain on the stack. The reference repeatedly counts subtrees, which can take O(n²) on a chain.",
+    "h is the BST height. At most k nodes are popped and one root-to-leaf path can remain on the stack.",
   ],
   450: [
     "Search for the key, then reconnect its child or replace it with its inorder predecessor or successor.",
@@ -388,7 +388,7 @@ export default {
   113: [
     "Maintain one root-to-current path and copy it only when a matching leaf is reached.",
     "O(n + L)",
-    "L counts the values across all returned paths. The reference copies prefixes while descending too, adding up to O(nh) work for tree height h.",
+    "L counts the values across all returned paths. Push and pop one value per visit. Copy the working path only when a result is emitted.",
   ],
   437: [
     "Count target-sum paths ending at each node using prefix frequencies on the active ancestor path.",
@@ -708,7 +708,7 @@ export default {
   815: [
     "Index routes by stop, then breadth-first search while expanding each route and each stop at most once.",
     "O(T) expected",
-    "T is the total number of stop occurrences across all routes, up to 100,000. Marking each stop once avoids repeatedly inspecting its incident routes. The reference tracks routes alone and may revisit busy stops.",
+    "T is the total number of stop occurrences across all routes, up to 100,000. Marking each stop once avoids repeatedly inspecting its incident routes.",
   ],
   785: [
     "Assign alternating colors during a graph traversal and reject any edge between equal colors.",

@@ -284,7 +284,9 @@ def make_record(slug, meta, paths, topic, pattern, args):
         local = Path(__file__).with_name('local_references.py')
         code = local.read_text()
         funcs = {method.name: method for method in ast.parse(code).body[-1].body if isinstance(method, ast.FunctionDef)}
-        if method in funcs:
+        # These public method names also belong to questions with different contracts.
+        specific_number = {'kthSmallest': 230, 'pathSum': 113}.get(method, number)
+        if method in funcs and number == specific_number:
             lines = code.splitlines()[funcs[method].lineno-1:funcs[method].end_lineno]
             source = 'class Solution:\n' + '\n'.join(lines) + '\n'
             reference = {'kind': 'local-reference', 'file': 'scripts/bank-import/local_references.py', 'line': funcs[method].lineno}

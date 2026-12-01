@@ -1,4 +1,4 @@
-"""Original references where the journal and pinned public source lack Python code."""
+"""Original Python references for questions without a matching journal implementation."""
 
 class Solution:
     def canReach(self, arr: list[int], start: int) -> bool:
@@ -307,3 +307,99 @@ class Solution:
             else:
                 reversed_path.append(stack.pop())
         return [[reversed_path[i], reversed_path[i - 1]] for i in range(len(reversed_path) - 1, 0, -1)]
+
+    def isBalanced(self, root) -> bool:
+        # Postorder calculates each height once. The explicit stack handles a skewed tree.
+        pending = [(root, False)]
+        heights = []
+        while pending:
+            node, children_done = pending.pop()
+            if node is None:
+                heights.append(0)
+            elif children_done:
+                right = heights.pop()
+                left = heights.pop()
+                if abs(left - right) > 1:
+                    return False
+                heights.append(1 + max(left, right))
+            else:
+                pending.extend(((node, True), (node.right, False), (node.left, False)))
+        return True
+
+    def pathSum(self, root, targetSum: int) -> list[list[int]]:
+        if root is None:
+            return []
+        pending = [(root, targetSum, False)]
+        path = []
+        matches = []
+        while pending:
+            node, remaining, leaving = pending.pop()
+            if leaving:
+                path.pop()
+                continue
+            path.append(node.val)
+            remaining -= node.val
+            if node.left is None and node.right is None and remaining == 0:
+                matches.append(path.copy())
+            pending.append((node, remaining, True))
+            if node.right is not None:
+                pending.append((node.right, remaining, False))
+            if node.left is not None:
+                pending.append((node.left, remaining, False))
+        return matches
+
+    def kthSmallest(self, root, k: int) -> int:
+        pending = []
+        node = root
+        while pending or node is not None:
+            while node is not None:
+                pending.append(node)
+                node = node.left
+            node = pending.pop()
+            k -= 1
+            if k == 0:
+                return node.val
+            node = node.right
+        raise ValueError("k exceeds the node count")
+
+    def splitArray(self, nums: list[int], k: int) -> int:
+        low, high = max(nums), sum(nums)
+        while low < high:
+            limit = (low + high) // 2
+            pieces = 1
+            subtotal = 0
+            for value in nums:
+                if subtotal + value > limit:
+                    pieces += 1
+                    subtotal = 0
+                subtotal += value
+            if pieces <= k:
+                high = limit
+            else:
+                low = limit + 1
+        return low
+
+    def numBusesToDestination(self, routes: list[list[int]], source: int, target: int) -> int:
+        from collections import defaultdict, deque
+        if source == target:
+            return 0
+        routes_by_stop = defaultdict(list)
+        for index, route in enumerate(routes):
+            for stop in route:
+                routes_by_stop[stop].append(index)
+        queue = deque([(source, 0)])
+        used_routes = set()
+        seen_stops = {source}
+        while queue:
+            stop, rides = queue.popleft()
+            for route in routes_by_stop[stop]:
+                if route in used_routes:
+                    continue
+                used_routes.add(route)
+                for next_stop in routes[route]:
+                    if next_stop == target:
+                        return rides + 1
+                    if next_stop not in seen_stops:
+                        seen_stops.add(next_stop)
+                        queue.append((next_stop, rides + 1))
+        return -1
