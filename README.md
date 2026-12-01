@@ -10,11 +10,11 @@ The interface uses JavaScript, HTML, CSS, and CodeMirror inside an Electron Mac 
 
 ## Question bank
 
-The library contains 446 Python 3 questions. The 440 Practice questions and five other journal exercises appear in order of first recorded practice. The extra Two Sum exercise follows them. Search by title or problem number, or filter by topic. The local dashboard tracks attempts made in the app.
+The library contains 446 Python 3 questions. The 445 journal exercises appear in order of first recorded practice, followed by an extra Two Sum exercise. Search by title or problem number, or filter by topic. Dashboard progress reflects attempts made in the app.
 
-The bank includes all 1,038 examples displayed on the 440 Practice problem pages. Select **Run** to try the default examples or edit your own inputs. **Submit** also checks generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
+The numbered bank includes 1,038 published examples. Select **Run** to try the default examples or edit your own inputs. **Submit** also checks generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
 
-The judge uses the bundled reference implementations to check custom inputs. The five exercises outside Practice include an executable weighted-reservoir drill adapted from the journal. [Journal inventory and reference sources](scripts/bank-import/README.md)
+The judge uses bundled reference implementations to check custom inputs. The journal exercises include a reproducible weighted-reservoir sampling drill. Bundled third-party reference code carries the [MIT license notice](src/bank/reference-LICENSE.txt).
 
 ## Build and test
 

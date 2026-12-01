@@ -135,5 +135,3 @@ body > .topbar[hidden], body > .workspace[hidden] { display: none; }
 .case-add { width: 27px; font-size: 18px; }
 .case-remove { margin-left: auto; padding-inline: 6px; font-size: 12px; }
 .case-add:hover,.case-remove:hover { background: #f1f1f1; }
-
-.problem-disclosure .chip-content { white-space: pre-line; overflow-wrap: anywhere; }

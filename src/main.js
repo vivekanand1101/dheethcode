@@ -1,5 +1,4 @@
 import { difficultyLabel } from './difficulty.js';
-import referenceLicense from './bank/walkccc-LICENSE.txt?raw';
 import logoUrl from '../desktop/icon.svg?url';
 import { initClock } from './practice-clock.js';
 import { problems } from './problems.js';
@@ -143,10 +142,6 @@ function renderProblem() {
       constraints.append(line);
     }
     body.append(node('h2', 'Constraints:'), constraints);
-    const reference = problem.provenance?.reference;
-    if (reference?.kind === 'walkccc') {
-      body.append(disclosure('Third-party license', reference.url + '\n\n' + referenceLicense));
-    }
   } else {
     body.append(node('h1', 'Submissions'));
     const history = submissions();
