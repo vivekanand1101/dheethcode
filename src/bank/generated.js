@@ -1,5 +1,6 @@
 // Construct only the selected question's generated cases when Submit asks for them.
 import { backtrackCases } from './generated-backtracking.js';
+import { rotatedSearchCases } from './search-budget.js';
 import { arrayCases } from './generated-arrays.js';
 import { stateCases } from './generated-state.js';
 import { graphCases } from './generated-graphs.js';
@@ -16,6 +17,7 @@ export function generatedCases(number) {
     ...graphCases(number),
     ...mathTextCases(number),
     ...nodeCases(number),
+    ...rotatedSearchCases(number),
     ...stateCases(number),
     ...windowCases(number),
   ];
