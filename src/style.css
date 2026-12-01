@@ -40,7 +40,7 @@ i[data-icon] svg { width: 100%; height: 100%; fill: none; stroke: currentColor; 
 .tab-bar button:hover { background: #f0f0f0; }
 .tab-bar button[aria-pressed=true] { color: #232323; font-weight: 600; }
 .tab-bar i[data-icon], .panel-bar i[data-icon] { width: 15px; height: 15px; }
-i[data-icon=doc] { color: #147ddb; } i[data-icon=book] { color: #b6872a; } i[data-icon=flask] { color: #5f82cc; } i[data-icon=clock] { color: #9681d0; }
+i[data-icon=doc] { color: #147ddb; } i[data-icon=book] { color: #b6872a; } i[data-icon=clock] { color: #9681d0; }
 i[data-icon=code],i[data-icon=case],i[data-icon=terminal] { color: #209656; }
 .problem-content, #console-body { overflow: auto; min-height: 0; flex: 1; }
 .problem-content { padding: 20px 23px 36px; font-size: 14px; line-height: 1.55; }

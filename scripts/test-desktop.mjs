@@ -80,9 +80,10 @@ try {
   await launch(customProfile);
   assert.equal(await page.locator('.ldb-streak').innerText(), '0 days');
   await linger(1800);
-  const [sum, brackets] = problems;
+  const sum = problems.find(problem => problem.id === 'two-sum');
+  const brackets = problems.find(problem => problem.id === 'valid-parentheses');
   await choose(sum);
-  assert.equal(await page.getByRole('button', { name: 'Editorial', exact: true }).count(), 0);
+  assert.deepEqual(await page.locator('.problem-tabs button').allTextContents(), ['Description', 'Submissions']);
   await page.locator('#vim-toggle').click();
   await page.locator('.cm-vim-panel').waitFor();
   const editor = page.locator('.cm-content');
@@ -164,9 +165,8 @@ try {
   const storedSource = await page.evaluate(() => JSON.parse(localStorage.getItem('practice-room:submissions:two-sum'))[0].code);
   assert.equal(storedSource.trimEnd(), sum.solution.trimEnd());
   assert.equal(await saved.locator('pre').textContent(), storedSource);
-  await page.locator('[data-page="solutions"]').click();
-  await page.locator('.solution-code span').first().waitFor();
-  assert.equal(await page.locator('.solution-code').textContent(), sum.solution);
+  await page.getByRole('button', { name: 'Description', exact: true }).click();
+  assert.equal(await page.locator('#problem').getByRole('heading', { name: '1. Two Sum' }).count(), 1);
   await page.locator('#library').click();
   const cache = problems.find(item => item.number === 146);
   await page.getByRole('searchbox').fill('LRU Cache');

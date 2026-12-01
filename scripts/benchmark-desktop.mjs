@@ -14,6 +14,7 @@ const maxRepeatMs = budget ? Number(budget.split('=')[1]) : undefined;
 if (budget) assert.ok(burst && Number.isFinite(maxRepeatMs) && maxRepeatMs > 0, 'Use --burst with a positive --max-repeat-ms=N');
 const bundle = path.resolve(args.find(arg => !arg.startsWith('--')) ?? `release/Local Code-darwin-${process.arch}/Local Code.app`);
 const executablePath = path.join(bundle, 'Contents/MacOS', path.basename(bundle, '.app'));
+const twoSum = problems.find(problem => problem.id === 'two-sum');
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
@@ -67,16 +68,15 @@ async function measure(afterEdit) {
         });
       });
     }
-    const question = page.locator('.ldb-problem').first();
-    await question.waitFor();
+    await page.locator('.ldb-problem').first().waitFor();
     const dashboard = Math.round(performance.now() - started);
-    await question.click();
+    await page.getByRole('button', { name: /^1\. Two Sum,/ }).click();
     await page.locator('.cm-content').waitFor();
     const editStart = performance.now();
     if (afterEdit) {
       await page.locator('.cm-content').click();
       await page.keyboard.press('Meta+a');
-      const lines = problems[0].solution.trimEnd().split('\n');
+      const lines = twoSum.solution.trimEnd().split('\n');
       for (const [i, line] of lines.entries()) {
         if (i) await pause(150);
         await page.keyboard.insertText((i ? '\n' : '') + line);

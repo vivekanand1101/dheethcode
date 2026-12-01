@@ -15,7 +15,6 @@ const paths = {
   play: 'm7 4 12 8-12 8z', upload: 'M12 16V3m-5 5 5-5 5 5M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4',
   doc: 'M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6',
   book: 'M4 4h10a3 3 0 0 1 3 3v13a3 3 0 0 0-3-2H4zM17 7h3v14',
-  flask: 'M9 3h6m-5 0v6L4 19a1 1 0 0 0 1 2h14a1 1 0 0 0 1-2L14 9V3M8 15h8',
   clock: 'M3 11a9 9 0 1 1 1.5 6M3 5v6h6M12 7v5l3 2',
   code: 'm7 7-5 5 5 5m10-10 5 5-5 5m-4-13-3 16',
   case: 'M12 4H4v16h16v-8m-12 0 4 4L21 5',
@@ -144,15 +143,9 @@ function renderProblem() {
       constraints.append(line);
     }
     body.append(node('h2', 'Constraints:'), constraints);
-  } else if (page === 'solutions') {
-    body.append(node('h1', 'Solutions'), node('h2', problem.title + ' · Python3'), pythonSource(problem.solution));
     const reference = problem.provenance?.reference;
-    if (reference?.kind === 'journal') {
-      body.append(disclosure('Journal reference', reference.file + ' · ' + reference.section));
-    } else if (reference?.kind === 'walkccc') {
-      body.append(disclosure('Reference source and license', reference.url + '\n\n' + referenceLicense));
-    } else if (reference) {
-      body.append(node('p', 'Reference implementation by Local Code.', 'statement'));
+    if (reference?.kind === 'walkccc') {
+      body.append(disclosure('Third-party license', reference.url + '\n\n' + referenceLicense));
     }
   } else {
     body.append(node('h1', 'Submissions'));
