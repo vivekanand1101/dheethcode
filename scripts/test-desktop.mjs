@@ -177,6 +177,19 @@ try {
   await page.locator('#library').click();
   assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`3 of ${problems.length} completed`));
   await linger(1400);
+
+  const search = problems.find(item => item.number === 704);
+  await page.getByRole('searchbox').fill('704');
+  await choose(search);
+  await enter('class Solution:\n    def search(self, nums, target):\n        for index, value in enumerate(nums):\n            if value == target:\n                return index\n        return -1');
+  await grade('run', search.examples.length, true);
+  await page.locator('#submit').click();
+  await page.locator('.summary strong').getByText('Input Read Limit Exceeded', {exact: true}).waitFor();
+  assert.match(await page.locator('.result-case[open]').innerText(), /Input elements read or requested/);
+  await page.locator('[data-page="submissions"]').click();
+  await page.locator('.submission-entry summary').getByText('Input Read Limit Exceeded', {exact: true}).waitFor();
+  await enter(search.solution);
+  await grade('submit', search.examples.length + search.tests.length, true);
   await close();
   assert.deepEqual(errors, []);
   assert.deepEqual(externalRequests, []);

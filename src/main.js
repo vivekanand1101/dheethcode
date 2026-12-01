@@ -144,6 +144,9 @@ function renderProblem() {
       else line.append(...prose(constraint).childNodes);
       constraints.append(line);
     }
+    if ([33, 153, 704].includes(problem.number)) {
+      constraints.append(node('li', 'On selected Submit cases, the input read limit is 8 × ⌈log₂(n + 1)⌉ elements. Repeated reads and elements copied by slicing count toward the limit. len(nums) is free.'));
+    }
     body.append(node('h2', 'Constraints:'), constraints);
   } else {
     body.append(node('h1', 'Submissions'));
@@ -323,7 +326,8 @@ async function prepareCases() {
 function verdict(run) {
   if (run.error?.startsWith('Invalid testcase')) return 'Invalid Testcase';
   if (run.error?.includes('Time limit exceeded')) return 'Time Limit Exceeded';
-  if (run.error || run.results.some(item => item.error)) return 'Runtime Error';
+  if (!run.error && run.results.find(item => !item.passed)?.reason === 'input-read-limit') return 'Input Read Limit Exceeded';
+  if (run.error || run.results.some(item => item.error && item.reason !== 'input-read-limit')) return 'Runtime Error';
   if (run.results.length === run.total && run.results.every(item => item.passed)) return 'Accepted';
   return 'Wrong Answer';
 }
@@ -361,6 +365,9 @@ function renderResults(body) {
     row.append(title);
     function showDetails() {
       if (!row.open || row.childElementCount > 1) return;
+      if (Number.isInteger(result.inputReads)) {
+        row.append(dataRow('Input elements read or requested', result.inputReads + ' / ' + result.inputReadLimit + ' allowed'));
+      }
       row.append(dataRow('Input', inputText(result.input)), dataRow('Expected', display(result.expected)));
       if (result.error) row.append(node('pre', String(result.error), 'traceback'));
       else row.append(dataRow('Returned', display(result.actual)));
