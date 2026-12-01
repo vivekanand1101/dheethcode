@@ -154,7 +154,8 @@ function renderProblem() {
     const {approach, time, notes} = complexityFor(problem.number);
     const explanation = node('details', undefined, 'complexity-notes');
     explanation.append(node('summary', 'Approach and analysis'), node('p', approach), node('p', notes));
-    body.append(node('h2', 'Constraints:'), constraints, node('h2', 'Time complexity'), node('p', time), explanation);
+    body.append(node('h2', 'Constraints:'), constraints, node('h2', 'Time complexity'), node('p', time),
+      node('p', 'Submit measures Python loop steps and calls on selected inputs. Exceeding a work budget or the case timer gives Time Limit Exceeded.'), explanation);
   } else {
     body.append(node('h1', 'Submissions'));
     const history = submissions();
