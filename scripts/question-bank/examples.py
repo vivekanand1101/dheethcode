@@ -1,7 +1,7 @@
-"""Build the offline example and constraint data from normal Practice question responses.
+"""Build the offline example and constraint data from local question exports.
 
 Pass a directory containing one JSON object per question with content, metaData
-and questionFrontendId. The bank keeps examples, constraints and argument types. The app does not contact Practice.
+and questionFrontendId. The bank keeps examples, constraints and argument types.
 """
 import argparse
 import html
@@ -9,6 +9,35 @@ import json
 import re
 from itertools import groupby
 from pathlib import Path
+
+
+# App-local versions of sample strings and histories. Each retains the same
+# problem contract, result type and edge condition as the corresponding row.
+LOCAL_EXAMPLES = {
+    (28, 2): (['oaktrees', 'oakto'], -1),
+    (139, 1): (['rainfall', ['rain', 'fall']], True),
+    (432, 1): (
+        [['AllOne', 'inc', 'inc', 'getMaxKey', 'getMinKey', 'inc', 'getMaxKey', 'getMinKey'],
+         [[], ['hello'], ['hello'], [], [], ['world'], [], []]],
+        [None, None, None, 'hello', 'hello', None, 'hello', 'world'],
+    ),
+    (583, 2): (['rainfall', 'aifa'], 4),
+    (692, 1): ([['i', 'love', 'practice', 'i', 'love', 'coding'], 2], ['i', 'love']),
+    (943, 1): ([['alex', 'loves', 'puzzles']], 'alexlovespuzzles'),
+    (1071, 3): (['MINT', 'PEAR'], ''),
+    (1278, 3): (['notebook', 8], 0),
+    (1316, 2): (['notebooknotebook'], 2),
+    (1472, 1): (
+        [
+            ['BrowserHistory', 'visit', 'visit', 'visit', 'back', 'back', 'forward',
+             'visit', 'forward', 'back', 'back'],
+            [['home.example'], ['one.example'], ['two.example'], ['three.example'],
+             [1], [1], [1], ['four.example'], [2], [2], [7]],
+        ],
+        [None, None, None, None, 'two.example', 'one.example', 'two.example',
+         None, 'four.example', 'one.example', 'home.example'],
+    ),
+}
 
 
 def plain(markup):
@@ -57,7 +86,8 @@ def examples(q):
                     trace += [True, value]
                 args = [operations + ['hasNext'], arguments + [[]]]
                 expected = trace + [False]
-            rows.append(dict(input=args,expected=expected,label=f'Example {i+1}'))
+            args, expected = LOCAL_EXAMPLES.get((number, i + 1), (args, expected))
+            rows.append(dict(input=args, expected=expected, label=f'Example {i + 1}'))
         except (ValueError, IndexError) as err:
             raise ValueError(f'Problem {number}, example {i + 1}: {err}') from err
     metadata = json.loads(q['metaData'])

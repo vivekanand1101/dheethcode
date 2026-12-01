@@ -1,8 +1,8 @@
 """Build the offline journal catalog from the public ID index and an archived journal.
 
-Usage: python3 scripts/bank-import/import_journal.py --journal ~/coding-prep-journal
-The metadata input is Practice's /api/problems/all/ JSON with its stat_status_pairs
-array. Reference fallback paths are resolved from the specified MIT-licensed tree.
+Pass the local journal, metadata and Python reference directories.
+The metadata JSON must supply a stat_status_pairs array. Reference fallbacks
+are read from the specified MIT-licensed tree.
 Read-only with respect to the journal and all reference sources.
 """
 
@@ -14,16 +14,14 @@ import re
 import textwrap
 from collections import defaultdict
 from pathlib import Path
-from urllib.parse import quote
 
 from extensions import EXTENSIONS
 
 ROOT = Path(__file__).resolve().parents[2]
-WALK_REVISION = '9b85aa15e086d0b5dc1ead7184bca547942e6ff6'
 CACHE = ROOT / 'node_modules/.cache/bank'
 INDEX = 'plans/revision_3_problem_index.md'
 LOG = 'notes/daily_activity_log.md'
-QUESTION_URL = re.compile(r'/problems/([\w-]+)')
+PROBLEM_LINK = re.compile(r'https?://[^/\s)]+/problems/([\w-]+)(?:/)?(?=[)\s|]|$)')
 CLASS_BLOCK = re.compile(r'^```(?:python3?|py) *\n(.*?)^```', re.M | re.S | re.I)
 HEAD = re.compile(r'^#{2,4}\s+(.+)$', re.M)
 
@@ -62,7 +60,7 @@ def first_paragraph(source, heading):
 
 
 def inventory(journal, metadata):
-    provenance = defaultdict(list)
+    completed = set()
     sources = defaultdict(list)
     topics = {}
     hints = {}
@@ -80,36 +78,31 @@ def inventory(journal, metadata):
         if slug not in first_practice or key < first_practice[slug]:
             first_practice[slug] = key
 
-    def record(slug, file, line, reason):
-        entry = {'file': str(file), 'line': line, 'kind': reason}
-        if not any(x['file'] == str(file) for x in provenance[slug]):
-            provenance[slug].append(entry)
-
     for line_no, row in enumerate((journal / INDEX).read_text().splitlines(), 1):
         if not re.match(r'^\| \d+ \|', row):
             continue
         cell = row.split('|')[3].strip()
-        match = QUESTION_URL.search(cell)
+        match = PROBLEM_LINK.search(cell)
         if match:
             slug = match[1]
             if slug not in metadata:
-                raise ValueError(f'Unrecognized Practice slug {slug} in {INDEX}:{line_no}')
+                raise ValueError(f'Unrecognized problem slug {slug} in {INDEX}:{line_no}')
         else:
             slug = extension_labels[re.sub(r'\[(.*?)\]\(.*?\)', r'\1', cell)]
-        record(slug, INDEX, line_no, 'completed-index')
+        completed.add(slug)
 
     for source in sorted((journal / 'solutions').glob('*/*.md')):
         if source.name == 'README.md':
             continue
         text = source.read_text()
-        match = QUESTION_URL.search(text)
+        match = PROBLEM_LINK.search(text)
         if match:
             slug = match[1]
         elif 'matrix_chain_multiplication' in source.name:
             slug = 'matrix-chain-multiplication'
         else:
             raise ValueError(f'No problem identity for {source}')
-        record(slug, source.relative_to(journal), 1, 'solution-file')
+        completed.add(slug)
         sources[slug].append(source)
         topics.setdefault(slug, TOPICS[source.parent.name])
 
@@ -122,12 +115,13 @@ def inventory(journal, metadata):
         if not last_date or not row.startswith('- '):
             continue
         main = re.sub(r'^-\s*(?:\*\*[^*]+:\*\*\s*)?', '', row)
-        direct = re.match(r'\[[^\]]+\]\(https?://[^/]+/problems/([\w-]+)', main)
+        link = re.match(r'\[[^\]]+\]\(([^)]+)\)', main)
+        direct = PROBLEM_LINK.fullmatch(link[1]) if link else None
         numbered = re.match(r'[^:]{1,120}?\s+\((\d+)\)(?:$|\s+[—-])', main)
         title = re.split(r'\s+—', main, maxsplit=1)[0].strip()
         slug = direct[1] if direct else by_id.get(int(numbered[1])) if numbered else extension_labels.get(title) or by_title.get(title.casefold())
         if slug and not re.match(r'(?:planned|deferred|skipped)', main, re.I):
-            record(slug, LOG, line_no, 'dated-activity')
+            completed.add(slug)
             practice(slug, last_date, LOG, line_no)
 
     for road in sorted((journal / 'patterns').glob('*_l5_roadmap.md')):
@@ -139,7 +133,7 @@ def inventory(journal, metadata):
             if cells[1] == '#':
                 first_solved_column = cells.index('First Solved') if 'First Solved' in cells else None
                 continue
-            match = QUESTION_URL.search(row)
+            match = PROBLEM_LINK.search(row)
             if not match:
                 continue
             slug = match[1]
@@ -148,8 +142,8 @@ def inventory(journal, metadata):
                 if first_date:
                     practice(slug, first_date[0], road.relative_to(journal), line_no)
             if re.search(r'✅|20\d\d-\d\d-\d\d', row) and slug in metadata:
-                record(slug, road.relative_to(journal), line_no, 'completed-roadmap')
-            if slug in provenance:
+                completed.add(slug)
+            if slug in completed:
                 topics.setdefault(slug, TOPICS.get(road.name.removesuffix('_l5_roadmap.md'), 'Graphs'))
                 if len(cells) > 3:
                     hints.setdefault(slug, cells[2])
@@ -161,7 +155,7 @@ def inventory(journal, metadata):
     }.items():
         topics.setdefault(slug, topic)
         hints.setdefault(slug, hint)
-    return provenance, sources, topics, hints, first_practice
+    return completed, sources, topics, hints, first_practice
 
 
 def api_signature(code):
@@ -235,7 +229,7 @@ def fallback_file(tree, number):
     return candidates[0]
 
 
-def make_record(slug, meta, evidence, paths, topic, pattern, args):
+def make_record(slug, meta, paths, topic, pattern, args):
     ext = EXTENSIONS.get(slug)
     if ext:
         number, title, difficulty, topic = ext['number'], ext['title'], ext['difficulty'], ext['category']
@@ -244,7 +238,6 @@ def make_record(slug, meta, evidence, paths, topic, pattern, args):
             source = next(CLASS_BLOCK.finditer(paths[0].read_text()))[1]
         cls, method, params, starter = api_signature(source)
         reference = {'kind': 'local-adaptation', 'file': 'scripts/bank-import/extensions.py'}
-        url = 'https://www.geeksforgeeks.org/problems/matrix-chain-multiplication0303/1' if number == 'GFG-mcm' else ''
     else:
         number, title, difficulty = meta['number'], meta['title'], meta['difficulty']
         public = json.loads((args.public / (slug + '.json')).read_text())
@@ -253,7 +246,6 @@ def make_record(slug, meta, evidence, paths, topic, pattern, args):
         # parsing signatures; AST rendering excludes unrelated example comments.
         snippet = re.sub(r'^( +)def (.+):[ \t]*$', r'\g<0>\n\1    pass', snippet, flags=re.M)
         cls, method, params, starter = api_signature(snippet)
-        url = ''
         source = reference = None
     variant = journal_variant(paths, cls, method, args.journal, number)
     if variant:
@@ -271,7 +263,6 @@ def make_record(slug, meta, evidence, paths, topic, pattern, args):
             source = fallback.read_text().rstrip() + '\n'
             reference = {
                 'kind': 'walkccc', 'license': 'MIT', 'copyright': 'Copyright (c) 2022 Peng-Yu Chen',
-                'file': str(fallback.relative_to(args.references)),
             }
             if number == 39:
                 # Correct the upstream Java-style call in the Python submission.
@@ -290,7 +281,7 @@ def make_record(slug, meta, evidence, paths, topic, pattern, args):
         'description': ext['description'] if ext else first_paragraph(text, 'Problem summary|Problem'),
         'constraints': ext['constraints'] if ext else [], 'explanations': [],
         'examples': cases('examples'), 'tests': cases('tests'), 'checker': 'twoSum' if number == 1 else 'equal',
-        'provenance': {'url': url, 'completion': evidence, 'reference': reference},
+        'provenance': {'reference': reference},
     }
 
 
@@ -299,16 +290,15 @@ def main():
     parser.add_argument('--journal', type=Path, default=Path.home() / 'coding-prep-journal')
     parser.add_argument('--metadata', type=Path, default=CACHE / 'all.json')
     parser.add_argument('--public', type=Path, default=CACHE / 'public')
-    parser.add_argument('--references', type=Path, default=CACHE / ('reference-' + WALK_REVISION))
+    parser.add_argument('--references', type=Path, required=True, help='Local MIT-licensed reference tree containing solutions/<number>. */<number>.py')
     parser.add_argument('--output', type=Path, default=ROOT / 'src/bank/catalog.json')
     args = parser.parse_args()
     metadata = load_metadata(args.metadata)
-    evidence, files, topics, hints, first_practice = inventory(args.journal, metadata)
-    records = [make_record(slug, metadata.get(slug), items, files[slug], topics.get(slug), hints.get(slug, ''), args)
-               for slug, items in evidence.items()]
+    completed, files, topics, hints, first_practice = inventory(args.journal, metadata)
+    records = [make_record(slug, metadata.get(slug), files[slug], topics.get(slug), hints.get(slug, ''), args)
+               for slug in completed]
     for row in records:
-        date, _, file, line = first_practice[row['id']]
-        row['provenance']['firstPractice'] = {'date': date, 'file': str(file), 'line': line}
+        row['provenance']['firstPractice'] = {'date': first_practice[row['id']][0]}
     records.sort(key=lambda row: first_practice[row['id']])
     assert len({r['number'] for r in records}) == len(records)
     args.output.parent.mkdir(parents=True, exist_ok=True)

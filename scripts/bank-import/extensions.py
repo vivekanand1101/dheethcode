@@ -1,4 +1,4 @@
-"""Local, deterministic exercises for the five supplemental journal entries."""
+"""Local, deterministic exercises for the five additional journal entries."""
 
 EXTENSIONS = {
     'epi-advance-by-offsets': {

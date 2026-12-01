@@ -1,4 +1,4 @@
-"""Practice output contracts that allow multiple valid representations or answers."""
+"""Output contracts that allow multiple valid representations or answers."""
 
 from collections import Counter
 from math import isclose, isfinite

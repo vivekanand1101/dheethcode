@@ -40,11 +40,10 @@ export const dailyTemperatures = {
     'Each of the first three days is followed immediately by a warmer day.',
     'The last day is the warmest. Each earlier day waits just one day.',
   ],
-  // Published examples: 
   examples: [
-    { label: 'Example · Mixed temperatures', input: [[73, 74, 75, 71, 69, 72, 76, 73]], expected: [1, 1, 4, 2, 1, 1, 0, 0] },
-    { label: 'Example · Increasing sequence', input: [[30, 40, 50, 60]], expected: [1, 1, 1, 0] },
-    { label: 'Example · Three rising days', input: [[30, 60, 90]], expected: [1, 1, 0] },
+    { label: 'Mixed temperatures', input: [[73, 74, 75, 71, 69, 72, 76, 73]], expected: [1, 1, 4, 2, 1, 1, 0, 0] },
+    { label: 'Increasing sequence', input: [[30, 40, 50, 60]], expected: [1, 1, 1, 0] },
+    { label: 'Three rising days', input: [[30, 60, 90]], expected: [1, 1, 0] },
   ],
   get tests() {
     submitCases ??= makeSubmitCases();

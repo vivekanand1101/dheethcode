@@ -86,7 +86,7 @@ LIST_OUTPUT = {2, 19, 21, 23, 24, 25, 61, 82, 83, 86, 92, 143, 148, 206, 328, 87
 IN_PLACE = {37, 48, 73, 75, 88, 130, 283, 289, 324}
 PREFIX = {26, 27, 80, 443}
 
-# Practice supplies common Python types, modules and library functions.
+# The workspace supplies common Python types, modules and library functions.
 PRELUDE = {}
 for module in (typing, collections, functools, itertools, heapq, bisect, math, random, operator):
     names = getattr(module, "__all__", (k for k in vars(module) if not k.startswith("_")))
