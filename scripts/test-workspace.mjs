@@ -130,3 +130,35 @@ test('desktop splits remain keyboard-resizable and resizing a focused editor pre
     assert.equal(await page.evaluate(() => document.activeElement.id), 'cases-tab');
   } finally { await page.close(); }
 });
+
+test('offline statements preserve example formatting and render only local diagram data', async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(origin);
+    const result = await page.evaluate(async () => {
+      const {renderSavedStatement} = await import('/src/source-statement.js');
+      const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+      const statement = renderSavedStatement([
+        {tag: 'p', children: ['Split ', {tag: 'code', children: ['nums']}, ' into ', {tag: 'strong', children: ['two']}, ' groups.']},
+        {tag: 'pre', children: ['Input: [1, 2]\n', {tag: 'strong', children: ['Output:']}, ' 2']},
+        {tag: 'img', image: pixel, alt: 'A pixel', onerror: 'throw Error()'},
+        {tag: 'img', image: 'https://example.invalid/image', alt: 'Diagram description'},
+        {tag: 'script', children: ['ignore']},
+        {tag: 'iframe', children: ['ignore']},
+        {tag: 'a', href: 'javascript:undefined', children: ['anchor text']},
+        '<img onerror=undefined>',
+      ]);
+      document.body.append(statement);
+      return {
+        intro: statement.querySelector('p').textContent,
+        example: statement.querySelector('pre').textContent,
+        bold: statement.querySelectorAll('strong').length,
+        images: [...statement.querySelectorAll('img')].map(image => [image.alt, image.src === pixel]),
+        fallback: statement.textContent.includes('Diagram descriptionanchor text<img onerror=undefined>'),
+        unsafe: !!statement.querySelector('script, iframe, a, [onerror]') || statement.textContent.includes('ignore'),
+      };
+    });
+    assert.deepEqual(result, {intro: 'Split nums into two groups.', example: 'Input: [1, 2]\nOutput: 2', bold: 2,
+      images: [['A pixel', true]], fallback: true, unsafe: false});
+  } finally { await page.close(); }
+});

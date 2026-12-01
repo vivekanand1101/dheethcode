@@ -204,7 +204,7 @@
   "398": "On each call to pick, return a uniformly random index holding the requested value.",
   "399": "Each equation gives the ratio of two named variables. Evaluate the requested ratios, returning -1 for an unknown or disconnected ratio.",
   "402": "Remove exactly k digits without reordering the rest to obtain the smallest nonnegative integer. Return its normalized decimal string.",
-  "410": "Split nums into exactly k nonempty contiguous pieces. Minimize the largest piece sum.",
+  "410": "Given an integer array `nums` and an integer `k`, split `nums` into `k` non-empty subarrays such that the largest sum of any subarray is **minimized**.\n\nReturn *the minimized largest sum of the split*.\n\nA **subarray** is a contiguous part of the array.",
   "413": "Count contiguous slices of at least three entries with a constant consecutive difference.",
   "415": "Add two nonnegative decimal strings using digit arithmetic. Return the sum as a decimal string.",
   "416": "Determine whether the entries can be divided into two subsets of equal sum, using each position exactly once.",

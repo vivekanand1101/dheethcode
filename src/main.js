@@ -1,4 +1,5 @@
 import { complexityFor } from './bank/complexity.js';
+import { loadSavedStatement, renderSavedStatement } from './source-statement.js';
 import { difficultyLabel } from './difficulty.js';
 import logoUrl from '../desktop/icon.svg?url';
 import { initClock } from './practice-clock.js';
@@ -90,8 +91,11 @@ function submissions(problemId = problem.id) {
 function prose(text) {
   const paragraph = node('p', undefined, 'statement');
   const terms = new Set([...problem.params, 'True', 'False']);
-  for (const word of text.split(/(\b\w+\b)/)) {
-    paragraph.append(terms.has(word) ? node('code', word) : document.createTextNode(word));
+  for (const part of text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`|\b\w+\b)/)) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) paragraph.append(node('strong', part.slice(2, -2)));
+    else if (part.startsWith('*') && part.endsWith('*') && part.length > 2) paragraph.append(node('em', part.slice(1, -1)));
+    else if (part.startsWith('`') && part.endsWith('`') && part.length > 2) paragraph.append(node('code', part.slice(1, -1)));
+    else paragraph.append(terms.has(part) ? node('code', part) : document.createTextNode(part));
   }
   return paragraph;
 }
@@ -110,6 +114,33 @@ function pythonSource(source) {
   return block;
 }
 
+function appendProblemStatement(body) {
+  for (const paragraph of problem.description.split(/\n\s*\n/)) body.append(prose(paragraph.trim()));
+  const shownExamples = problem.publishedExamples ?? problem.examples;
+  shownExamples.forEach((example, index) => {
+    const sample = node('div', undefined, 'sample');
+    const labelLine = (label, value) => {
+      const line = node('div');
+      line.append(node('strong', label + ': '), document.createTextNode(value));
+      return line;
+    };
+    sample.append(labelLine('Input', inputText(example.input).split('\n').join(', ')),
+      labelLine('Output', display(example.expected)));
+    const originalIndex = problem.examples.findIndex(item => JSON.stringify(item.input) === JSON.stringify(example.input));
+    const explanation = example.explanation ?? problem.examples[originalIndex]?.explanation ?? problem.explanations?.[originalIndex];
+    if (explanation) sample.append(labelLine('Explanation', explanation));
+    body.append(node('h2', 'Example ' + (index + 1) + ':'), sample);
+  });
+  const constraints = node('ul', undefined, 'constraints');
+  for (const constraint of problem.constraints) {
+    const line = node('li');
+    if (constraint.includes('≤')) line.append(node('code', constraint));
+    else line.append(...prose(constraint).childNodes);
+    constraints.append(line);
+  }
+  body.append(node('h2', 'Constraints:'), constraints);
+}
+
 function renderProblem() {
   const body = el('problem');
   document.querySelectorAll('[data-page]').forEach(button => {
@@ -121,40 +152,36 @@ function renderProblem() {
     tags.append(difficultyLabel(problem.difficulty, 'badge difficulty'), disclosure('Topics', problem.category),
       disclosure('Hint', problem.hint));
     if (solved.has(problem.id)) tags.append(badge('Solved', 'solved'));
-    body.append(node('h1', problem.number + '. ' + problem.title), tags);
-    const sentences = problem.description.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [problem.description];
-    sentences.forEach(sentence => body.append(prose(sentence.trim())));
-    const shownExamples = problem.publishedExamples ?? problem.examples;
-    shownExamples.forEach((example, index) => {
-      const sample = node('div', undefined, 'sample');
-      const labelLine = (label, value) => {
-        const line = node('div');
-        line.append(node('strong', label + ': '), document.createTextNode(value));
-        return line;
-      };
-      sample.append(labelLine('Input', inputText(example.input).split('\n').join(', ')),
-        labelLine('Output', display(example.expected)));
-      const originalIndex = problem.examples.findIndex(item => JSON.stringify(item.input) === JSON.stringify(example.input));
-      if (problem.explanations?.[originalIndex]) sample.append(labelLine('Explanation', problem.explanations[originalIndex]));
-      body.append(node('h2', 'Example ' + (index + 1) + ':'), sample);
-    });
-    const constraints = node('ul', undefined, 'constraints');
-    for (const constraint of problem.constraints) {
-      const line = node('li');
-      if (constraint.includes('≤')) line.append(node('code', constraint));
-      else line.append(...prose(constraint).childNodes);
-      constraints.append(line);
+    const number = problem.number;
+    const heading = node('h1', number + '. ' + problem.title);
+    const statement = node('div');
+    body.append(heading, tags, statement);
+    const saved = loadSavedStatement(number);
+    if (saved) {
+      statement.setAttribute('aria-busy', 'true');
+      saved.then(record => {
+        if (!statement.isConnected) return;
+        if (!Array.isArray(record.nodes) || !record.nodes.length) throw new Error('Empty statement');
+        statement.append(renderSavedStatement(record.nodes));
+        if (record.title) heading.textContent = number + '. ' + record.title;
+      }).catch(() => {
+        if (statement.isConnected) appendProblemStatement(statement);
+      }).finally(() => statement.removeAttribute('aria-busy'));
+    } else {
+      appendProblemStatement(statement);
     }
+    const judgeNotes = node('ul', undefined, 'constraints');
     if ([4, 33, 153, 704].includes(problem.number)) {
-      constraints.append(node('li', 'On selected Submit cases, the input read limit is 8 × ⌈log₂(n + 1)⌉ elements, where n is the total length of the input arrays. Repeated reads and elements copied by slicing count. Reading an array’s length is free.'));
+      judgeNotes.append(node('li', 'On selected Submit cases, the input read limit is 8 × ⌈log₂(n + 1)⌉ elements, where n is the total length of the input arrays. Repeated reads and elements copied by slicing count. Reading an array’s length is free.'));
     }
     if ([238, 1480].includes(problem.number)) {
-      constraints.append(node('li', 'On selected Submit cases, the input read limit is 8 × n elements. Copying a prefix charges one read per copied element.'));
+      judgeNotes.append(node('li', 'On selected Submit cases, the input read limit is 8 × n elements. Copying a prefix charges one read per copied element.'));
     }
     const {approach, time, notes} = complexityFor(problem.number);
     const explanation = node('details', undefined, 'complexity-notes');
     explanation.append(node('summary', 'Approach and analysis'), node('p', approach), node('p', notes));
-    body.append(node('h2', 'Constraints:'), constraints, node('h2', 'Time complexity'), node('p', time),
+    if (judgeNotes.childElementCount) body.append(node('h2', 'Local judge limits'), judgeNotes);
+    body.append(node('h2', 'Time complexity'), node('p', time),
       node('p', 'Submit measures Python loop steps and calls on selected inputs. Exceeding a work budget or the case timer gives Time Limit Exceeded.'), explanation);
   } else {
     body.append(node('h1', 'Submissions'));
