@@ -208,6 +208,9 @@ export function scaleLadderCases(number) {
   const [label, sizes, generate] = family;
   return sizes.map((scaleSize) => {
     const [input, expected] = generate(scaleSize);
-    return { label: label + ' · size ' + scaleSize, input, expected, scaleSize };
+    const fixture = { label: label + ' · size ' + scaleSize, input, expected, scaleSize };
+    // The merge-count reference needs more than three seconds on a throttled mobile CPU.
+    if (number === 315 && scaleSize === 100000) fixture.timeLimitMs = 10000;
+    return fixture;
   });
 }
