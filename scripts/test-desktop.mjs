@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { setTimeout as pause } from 'node:timers/promises';
@@ -11,7 +11,7 @@ const executablePath = path.resolve('release', 'Local Code-darwin-' + process.ar
 const temporary = await mkdtemp(path.join(tmpdir(), 'local-code-desktop-test-'));
 const testHome = path.join(temporary, 'home');
 const customProfile = path.join(temporary, 'custom-profile');
-const legacyProfile = path.join(testHome, 'Library', 'Application Support', 'Local Code');
+const defaultProfile = path.join(testHome, 'Library', 'Application Support', 'Local Code');
 const videos = [];
 const errors = [];
 const externalRequests = [];
@@ -32,7 +32,7 @@ async function launch(profile) {
   });
   page = await app.firstWindow();
   const paths = await app.evaluate(({ app }) => [app.getPath('userData'), app.getPath('sessionData')]);
-  const expectedPath = await realpath(profile ?? legacyProfile);
+  const expectedPath = await realpath(profile ?? defaultProfile);
   for (const directory of paths) assert.equal(await realpath(directory), expectedPath);
   await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0].setContentSize(1360, 820));
   page.setDefaultTimeout(15_000);
@@ -76,7 +76,7 @@ async function grade(id, count, expectedPass) {
 }
 
 try {
-  await mkdir(path.dirname(legacyProfile), { recursive: true });
+  await mkdir(path.dirname(defaultProfile), { recursive: true });
   await launch(customProfile);
   assert.equal(await page.locator('.ldb-streak').innerText(), '0 days');
   await linger(1800);
@@ -141,9 +141,9 @@ try {
   await linger(1800);
   await close();
 
-  // Exercise the default launch after placing a populated profile at the
-  // original release's location inside our isolated macOS home.
-  await rename(customProfile, legacyProfile);
+  // Move the closed profile into the isolated home's default location.
+  await assert.rejects(lstat(defaultProfile), { code: 'ENOENT' });
+  await rename(customProfile, defaultProfile);
   await launch();
   assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
   assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
@@ -186,7 +186,7 @@ try {
     await mkdir('artifacts', { recursive: true });
     execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', concatFile, '-c:v', 'libx264', '-crf', '19', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', 'artifacts/python-practice-walkthrough.mp4']);
   }
-  console.log('Packaged macOS app passed offline practice, explicit profile, and legacy default profile checks.');
+  console.log('Packaged macOS app passed offline practice and profile migration checks.');
 } finally {
   if (app) await app.close();
   await rm(temporary, { recursive: true, force: true });
