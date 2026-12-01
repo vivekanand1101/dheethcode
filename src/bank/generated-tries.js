@@ -2,8 +2,8 @@ import { series, shuffled } from './family.js';
 import { trace, letters } from './state-trace.js';
 
 export const trieRules = {};
-function rule(id, label, limit, make) {
-  trieRules[id] = [label, limit, make];
+function rule(id, label, limit, make, scaleTimeLimitMs) {
+  trieRules[id] = [label, limit, make, scaleTimeLimitMs];
 }
 function wordId(i) {
   return String.fromCharCode(97 + (Math.floor(i / 676) % 26), 97 + (Math.floor(i / 26) % 26), 97 + (i % 26));
@@ -79,7 +79,7 @@ rule(421, 'A complementary pair reaches the highest possible XOR', 85000, (n, a,
     mask = 2 ** bits - 1,
     first = (31 * seed + a) & mask;
   return [[shuffled([first, mask ^ first, ...series(n - 2, (i) => (i * 17 + a) & mask)], seed)], mask];
-});
+}, 10_000);
 rule(2416, 'Duplicate and diverging words share every stem score', 950, (n, a) => {
   const depth = 1 + ((n + a) % 79),
     stem = 'a'.repeat(depth);

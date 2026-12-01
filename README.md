@@ -2,17 +2,23 @@
 
 Open **dheethcode.app** on your Mac to practice Python 3 offline. The app starts at the problem library. Pick a question, write a solution, and click **Run** to check the examples or your own cases. **Submit** grades against the problem's full suite. Use ⌘ Enter to run or ⌘ Shift Enter to submit.
 
-The dashboard heatmap counts each accepted submission on its local calendar day, including repeat accepts for the same problem. The streak counts consecutive days with any submission. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker and stops a case after three seconds.
+The dashboard heatmap counts each accepted submission on its local calendar day, including repeat accepts for the same problem. The streak counts consecutive days with any submission. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker. Cases have a three-second wall-clock limit by default. The 10,000-element late-pair Two Sum case uses one second. The 85,000-element Maximum XOR and 100,000-edge Valid Arrangement cases each allow ten seconds to accommodate slower devices.
 
 Enable **Vim** in the editor toolbar for modal editing. Open the clock in the problem toolbar to start a stopwatch or set a countdown. Your Vim preference and clock state are saved locally.
 
 The interface uses JavaScript, HTML, CSS, and CodeMirror inside an Electron Mac app. Pyodide runs Python submissions in a Web Worker.
+
+To open the site on a phone connected to your Mac’s Wi-Fi, run `npm run build` and then `npm run preview -- --host 0.0.0.0` on the Mac. Open the printed **Network** address on your phone. Keep the preview process running while using that address.
+
+On a phone, use **Problem**, **Code**, and **Tests** to switch workspace panels. Run and Submit open the result automatically. In the editor, Escape followed by Tab moves focus back to the surrounding controls. The browser keeps drafts and progress on the device and origin where you practice.
 
 ## Question bank
 
 The library contains 446 Python 3 questions. The 445 journal exercises appear in order of first recorded practice, followed by an extra Two Sum exercise. Search by title or problem number, or filter by topic. Dashboard progress reflects attempts made in the app.
 
 The numbered bank includes 1,038 published examples. Select **Run** to try the default examples or edit your own inputs. **Submit** also checks generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
+
+Across all 446 questions, Submit checks 24,476 fixtures. Each question generates its own reproducible inputs on demand. The median suite has 56 cases. Generate Parentheses and both N-Queens exercises cover every legal input size. Sliding Window Maximum includes 100,000 elements with a window spanning half the array, which makes rescanning every window expensive.
 
 The judge uses bundled reference implementations to check custom inputs. The journal exercises include a reproducible weighted-reservoir sampling drill. Bundled third-party reference code carries the [MIT license notice](src/bank/reference-LICENSE.txt).
 
@@ -33,7 +39,8 @@ On macOS, install Node.js 24.12+ and run `npm ci`. The Mac build requires Xcode 
 | `npm run dev` | Run the frontend with live reload |
 | `npm run build` | Generate the static site and a self-contained `dist/dheethcode.html` |
 | `node scripts/verify-bank.mjs` | Verify every reference solution against its entire local suite using Python 3 |
-| `npm test` | Run the Python judge and dashboard suites with installed Google Chrome |
+| `npm test` | Check the question bank, Python grading, dashboard and responsive workspace with installed Google Chrome |
+| `npm run test:mobile` | Build the site and test real phone-sized Run, Submit and persistence in Chrome and WebKit, including automated accessibility checks. Install WebKit once with `npx playwright-core install webkit`. |
 | `node scripts/benchmark-desktop.mjs` | Measure fresh-process dashboard launch and Python Run latency on this Mac |
 | `npm run test:desktop` | Test the packaged Mac app offline, including quit and relaunch |
 | `npm run record` | Record the packaged app's end-to-end test to `release/recordings/python-practice-walkthrough.mp4` |

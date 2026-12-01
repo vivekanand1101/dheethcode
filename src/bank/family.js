@@ -21,7 +21,7 @@ export function shuffled(items, seed) {
 }
 export function familyCases(rule) {
   if (!rule) return [];
-  const [label, limit, make] = rule;
+  const [label, limit, make, scaleTimeLimitMs] = rule;
   const seen = new Set(),
     cases = [];
   function add(n, a, seed, scale) {
@@ -33,6 +33,7 @@ export function familyCases(rule) {
       label: scale ? label + ' · scale ' + n : label + ' · variation ' + (cases.length + 1),
       input,
       expected,
+      ...(scale && scaleTimeLimitMs ? { timeLimitMs: scaleTimeLimitMs } : {}),
     });
   }
   for (let i = 0; i < 48; i++)

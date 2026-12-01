@@ -205,7 +205,7 @@ const rules = {
   2097: ['Shuffled directed trail with unique endpoints', 100_000, (n, a, seed) => {
     const path = shuffled(indices(n + 1), seed).map(v => v * a), pairs = chain(path);
     return [[shuffled(pairs, seed + 1)], pairs];
-  }],
+  }, 10_000],
   743: ['Travel times around a directed cycle', 100, (n, a, seed) => {
     const order = shuffled(indices(n).map(i => i + 1), seed);
     const weights = series(n, i => 1 + (i + seed) % 17);
