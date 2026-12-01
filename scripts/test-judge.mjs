@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 import { problems } from '../src/problems.js';
+import { complexitySubmissions } from './complexity-submissions.mjs';
 
 let server, browser, page;
 
@@ -50,6 +51,54 @@ for (const problem of problems) {
     const cases = [...problem.examples, ...problem.tests];
     assert.ok(problem.solution, 'Missing reference submission');
     await checkReference(problem, cases);
+  });
+}
+
+for (const submission of complexitySubmissions) {
+  test(`complexity check #${submission.number}: ${submission.algorithm}`, async t => {
+    const stats = await page.evaluate(async ({ number, source, length, label, alternative }) => {
+      const { judge } = await import('/src/runner.js');
+      const { problems } = await import('/src/problems.js');
+      const problem = problems.find(item => item.number === number);
+      const suite = [...problem.examples, ...problem.tests];
+      const small = suite.filter(item => item.input[0].length <= 64);
+      const stress = suite.find(item => item.input[0].length === length && (!label || item.label === label));
+      if (!stress) throw new Error('Missing complexity case in the Submit suite for ' + problem.title);
+
+      async function measure(code, cases) {
+        let start;
+        const result = await judge({ code, problem, cases, onProgress: message => {
+          if (start === undefined && message.startsWith('Running case')) start = performance.now();
+        } });
+        return {
+          elapsed: Math.round(performance.now() - start),
+          passed: result.results.filter(item => item.passed).length,
+          error: result.error,
+          caseError: result.results.find(item => !item.passed)?.error,
+        };
+      }
+      return {
+        count: small.length,
+        small: await measure(source, small),
+        fast: await measure(problem.solution, [stress]),
+        alternate: alternative ? await measure(alternative, [stress]) : undefined,
+        slow: await measure(source, [stress]),
+      };
+    }, submission);
+    assert.ok(stats.count > 0);
+    assert.ifError(stats.small.error);
+    assert.equal(stats.small.passed, stats.count, 'Slow submission must solve the bounded cases');
+    assert.ifError(stats.fast.error);
+    assert.equal(stats.fast.passed, 1, 'Reference must solve the identical large case');
+    if (stats.alternate) {
+      assert.ifError(stats.alternate.error);
+      assert.equal(stats.alternate.passed, 1);
+      t.diagnostic(`Sorting and two pointers passed in ${stats.alternate.elapsed} ms`);
+    }
+    assert.equal(stats.slow.passed, 0);
+    assert.equal(stats.slow.error, submission.number === 1 ? 'Time limit exceeded (1 second).' : 'Time limit exceeded (3 seconds).');
+    assert.equal(stats.slow.caseError, stats.slow.error);
+    t.diagnostic(`${stats.count} bounded cases passed; n=${submission.length}: reference ${stats.fast.elapsed} ms, slow submission ${stats.slow.elapsed} ms (TLE)`);
   });
 }
 

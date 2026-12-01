@@ -115,16 +115,19 @@ export function judge({ code, problem, cases, onProgress, signal, referenceOutpu
       worker.onmessageerror = () => finish('Could not read the result from Python.')
       worker.onmessage = ({ data }) => {
         switch (data.type) {
-          case 'start':
+          case 'start': {
             clearTimeout(timer)
             currentCase = cases[data.index]
+            const limit = currentCase.timeLimitMs ?? caseTimeout
             onProgress?.(`Running case ${data.index + 1} of ${cases.length}…`)
             timer = setTimeout(() => {
-              const error = 'Time limit exceeded (3 seconds).'
+              const seconds = limit / 1000
+              const error = `Time limit exceeded (${seconds} second${seconds === 1 ? '' : 's'}).`
               results.push({ ...currentCase, passed: false, actual: null, error, output: '' })
               finish(error)
-            }, caseTimeout)
+            }, limit)
             break
+          }
           case 'result':
             clearTimeout(timer)
             results.push({ ...currentCase, ...data.result })
