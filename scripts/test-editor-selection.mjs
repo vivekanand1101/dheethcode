@@ -102,3 +102,29 @@ test('dragging over part of a code line copies exactly the selected text', async
     await assertCopies(page, 'second', () => editor.press('ControlOrMeta+c'));
   }
 });
+
+test('Python suggestions dismiss on outside presses and accept a clicked option', async t => {
+  const {editor, page} = await openEditor(t);
+  const menu = page.locator('.cm-tooltip-autocomplete');
+  async function suggestions() {
+    await editor.fill('');
+    await editor.pressSequentially('pri');
+    await menu.waitFor();
+  }
+
+  await suggestions();
+  const caret = await editor.evaluate(el => {
+    const rect = el.ownerDocument.getSelection().getRangeAt(0).getBoundingClientRect();
+    return {x: rect.left, y: rect.top + rect.height / 2};
+  });
+  await page.mouse.click(caret.x, caret.y);
+  await menu.waitFor({state: 'hidden'});
+
+  await suggestions();
+  await page.locator('#column-resize').click();
+  await menu.waitFor({state: 'hidden'});
+
+  await suggestions();
+  await menu.getByRole('option', {name: 'print', exact: true}).click();
+  assert.equal(await editor.innerText(), 'print');
+});

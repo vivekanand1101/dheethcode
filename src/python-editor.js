@@ -1,4 +1,5 @@
 import { basicSetup } from 'codemirror';
+import { closeCompletion } from '@codemirror/autocomplete';
 import { defaultHighlightStyle, indentUnit } from '@codemirror/language';
 import { python, pythonLanguage } from '@codemirror/lang-python';
 import { highlightCode } from '@lezer/highlight';
@@ -93,6 +94,10 @@ export function createEditor({read, save}) {
     cursorLabel(state);
     el('save-status').textContent = read('draft:' + problem.id) === null ? '' : 'Draft saved';
   }
+
+  document.addEventListener('pointerdown', event => {
+    if (editor && !event.target.closest?.('.cm-tooltip-autocomplete, .cm-completionInfo')) closeCompletion(editor);
+  }, true);
 
   el('vim-toggle').addEventListener('click', () => {
     vimEnabled = !vimEnabled;
