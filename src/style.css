@@ -97,6 +97,7 @@ i[data-icon=code],i[data-icon=case],i[data-icon=terminal] { color: #209656; }
   border-inline-start: 2px solid #397853;
 }
 #editor .cm-activeLine { background: #f8fafc; }
+#editor .cm-editor:has(.cm-selectionBackground) .cm-activeLine { background: transparent; }
 #editor .cm-foldGutter { width: 10px; }
 #editor .cm-line { padding-left: 5px; }
 #status { padding: 0 6px; margin-left: auto; min-width: 0; font-size: 11px; color: #666; }

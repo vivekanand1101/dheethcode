@@ -32,7 +32,7 @@ export function createEditor({read, save}) {
   let vimLoading;
   function vimExtension() {
     if (!vimEnabled) return [];
-    return vim ? vim({status: true}) : EditorState.readOnly.of(true);
+    return vim ? vim() : EditorState.readOnly.of(true);
   }
 
   async function loadVim() {
@@ -40,8 +40,8 @@ export function createEditor({read, save}) {
     toggle.disabled = true;
     toggle.textContent = 'Loading Vim…';
     try {
-      vimLoading ??= import('@replit/codemirror-vim');
-      ({vim} = await vimLoading);
+      vimLoading ??= import('./editor-vim.js');
+      ({vimBindings: vim} = await vimLoading);
     } catch {
       vimLoading = undefined;
       vimEnabled = false;

@@ -11,3 +11,6 @@
 .editor-tools #vim-toggle:hover { background: #eee; }
 .editor-tools #vim-toggle[aria-pressed=true] { background: #ebf7ef; border-color: #b4ddbf; color: #236f3d; }
 #editor .cm-vim-panel { font: 12px/1.5 var(--mono); padding: 2px 8px; }
+#editor .cm-editor .cm-scroller.cm-vim-visual-line .cm-line.cm-vim-selected-line {
+  background-color: #d7d4f0;
+}
