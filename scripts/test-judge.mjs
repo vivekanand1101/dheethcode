@@ -11,7 +11,7 @@ let server, browser, page;
 
 before(async () => {
   server = await createServer({
-    server: { host: '127.0.0.1', port: 0, hmr: false },
+    server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false },
     optimizeDeps: { noDiscovery: true },
     logLevel: 'error',
   });
@@ -318,6 +318,45 @@ test('problem navigation offers the description and personal submissions and pre
   }
 });
 
+function caseOutput(workspace, label) {
+  return workspace.locator('.result-case[open] .data-row')
+    .filter({has: workspace.getByText(label, {exact: true})}).locator('pre');
+}
+
+test('TimeMap shows each missing substring at its position in the failing example', async () => {
+  const workspace = await browser.newPage();
+  try {
+    await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+    await workspace.getByRole('button', {name: /^981\. Time Based Key-Value Store\b/}).click();
+    const editor = workspace.getByRole('textbox', {name: 'Python solution'});
+    await editor.fill(`class TimeMap:
+    def set(self, key, value, timestamp):
+        pass
+
+    def get(self, key, timestamp):
+        return ""`);
+    await workspace.locator('#submit').click();
+    await workspace.locator('.summary').getByText('Wrong Answer', {exact: true}).waitFor();
+    const expected = caseOutput(workspace, 'Expected');
+    const returned = caseOutput(workspace, 'Returned');
+    assert.equal(await expected.textContent(), '[None, None, "bar", "bar", None, "bar2", "bar2"]');
+    assert.deepEqual(await expected.locator('mark').allTextContents(), ['bar', 'bar', 'bar2', 'bar2']);
+    assert.equal(await returned.textContent(), '[None, None, "", "", None, "", ""]');
+    const markedPositions = await returned.evaluate(pre => [...pre.querySelectorAll('.diff-gap')].map(gap => {
+      const rect = gap.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) throw new Error('A missing string has an invisible marker');
+      const prefix = document.createRange();
+      prefix.selectNodeContents(pre);
+      prefix.setEndBefore(gap);
+      return prefix.toString().length;
+    }));
+    const emptyStringPositions = [...(await returned.textContent()).matchAll(/""/g)].map(match => match.index + 1);
+    assert.deepEqual(markedPositions, emptyStringPositions);
+  } finally {
+    await workspace.close();
+  }
+});
+
 test('Submit includes a 100,000-element personal case and rejects its near-end mismatch', async () => {
   const workspace = await browser.newPage();
   try {
@@ -359,6 +398,15 @@ class Solution(Solution):
     await workspace.locator('#submit').click();
     await summary.waitFor();
     assert.equal(await summary.locator('strong').innerText(), 'Wrong Answer');
+    assert.deepEqual(await caseOutput(workspace, 'Expected').locator('mark').allTextContents(), ['1']);
+    assert.deepEqual(await caseOutput(workspace, 'Returned').locator('mark').allTextContents(), ['0']);
+    const returned = caseOutput(workspace, 'Returned');
+    const excerpt = await returned.textContent();
+    await workspace.getByRole('button', {name: 'Show full comparison'}).click();
+    const full = await returned.textContent();
+    assert.ok(full.length > 100_000 && full.endsWith(', 2, 0, 0]'));
+    await workspace.getByRole('button', {name: 'Show less'}).click();
+    assert.equal(await returned.textContent(), excerpt);
     const count = temperatures.examples.length + temperatures.tests.length;
     assert.match(await summary.innerText(), new RegExp(`${count} / ${count + 1} passed`));
 

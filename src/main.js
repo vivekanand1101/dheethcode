@@ -1,3 +1,4 @@
+import { renderOutputDiff } from './output-comparison.js';
 import { complexityFor } from './bank/complexity.js';
 import { loadSavedStatement, renderSavedStatement } from './source-statement.js';
 import { difficultyLabel } from './difficulty.js';
@@ -66,11 +67,15 @@ const solved = new Set(problems.filter(item => read('solved:' + item.id) === 'ye
 function badge(text, kind) {
   return node('span', text, 'badge ' + kind);
 }
-function display(value) {
+function display(value, compact = true) {
   if (value === undefined || value === null) return 'None';
   if (typeof value === 'boolean') return value ? 'True' : 'False';
-  if (Array.isArray(value)) return '[' + value.slice(0, 200).map(display).join(', ') + (value.length > 200 ? ', … (' + value.length + ' items)' : '') + ']';
-  if (typeof value === 'string' && value.length > 1200) return JSON.stringify(value.slice(0, 1200)) + ' … (' + value.length + ' characters)';
+  if (Array.isArray(value)) {
+    const items = compact ? value.slice(0, 200) : value;
+    const suffix = items.length < value.length ? ', … (' + value.length + ' items)' : '';
+    return '[' + items.map(item => display(item, compact)).join(', ') + suffix + ']';
+  }
+  if (compact && typeof value === 'string' && value.length > 1200) return JSON.stringify(value.slice(0, 1200)) + ' … (' + value.length + ' characters)';
   return JSON.stringify(value);
 }
 function inputText(input) {
@@ -413,9 +418,29 @@ function renderResults(body) {
       if (Number.isInteger(result.inputReads)) {
         row.append(dataRow('Input elements read or requested', result.inputReads + ' / ' + result.inputReadLimit + ' allowed'));
       }
-      row.append(dataRow('Input', inputText(result.input)), dataRow('Expected', display(result.expected)));
-      if (result.error) row.append(node('pre', String(result.error), 'traceback'));
-      else row.append(dataRow('Returned', display(result.actual)));
+      row.append(dataRow('Input', inputText(result.input)));
+      const compareText = !result.error && !result.passed && result.actualPreview === undefined;
+      const excerpt = result.comparisonWindow;
+      const expected = excerpt?.expected ?? display(result.expected, !compareText);
+      const expectedRow = dataRow('Expected', expected);
+      row.append(expectedRow);
+      if (result.error) {
+        row.append(node('pre', String(result.error), 'traceback'));
+      } else {
+        const returned = excerpt?.actual ?? result.actualPreview ?? display(result.actual, !compareText);
+        const returnedRow = dataRow('Returned', returned);
+        row.append(returnedRow);
+        if (!result.passed && result.actualPreview !== undefined) {
+          returnedRow.append(node('small', 'Showing the Python representation of this value.', 'diff-note'));
+        }
+        if (compareText) {
+          if (excerpt && (excerpt.start || excerpt.expectedTruncated || excerpt.actualTruncated)) {
+            expectedRow.before(node('p', 'Output excerpt starting at character ' + (excerpt.start + 1).toLocaleString() + '.', 'diff-note'));
+          }
+          if (expected !== returned) renderOutputDiff(expectedRow, returnedRow, expected, returned);
+          else returnedRow.append(node('small', 'The displayed values match, but the judge rejected the result.', 'diff-note'));
+        }
+      }
       if (result.output) row.append(dataRow('Output log', String(result.output)));
       if (result.source) row.append(dataRow('Journal source', result.source));
     }

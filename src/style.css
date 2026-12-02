@@ -230,3 +230,12 @@ body > .topbar[hidden], body > .workspace[hidden] { display: none; }
 .source-statement img { display: block; max-width: 100%; height: auto; }
 .source-statement table { max-width: 100%; border-collapse: collapse; }
 .source-statement :is(td, th) { padding: .25em .5em; border: 1px solid #dedede; }
+
+.result-case mark { border-radius: 2px; padding: 1px 0; }
+.result-case .diff-expected { color: #14532d; background: #d2f2d9; text-decoration: underline; }
+.result-case .diff-returned { color: #84201e; background: #ffdad6; text-decoration: underline dotted; }
+.diff-gap { display: inline-block; height: 1em; border-inline-start: 2px dashed currentColor; vertical-align: -.15em; }
+.diff-note { color: #555; font-size: 12px; }
+@media (forced-colors: active) {
+  .result-case mark { color: HighlightText; background: Highlight; }
+}
