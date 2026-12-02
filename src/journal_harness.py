@@ -241,6 +241,114 @@ def invoke(namespace, number, method, args):
     return result
 
 
+# Use fixed-size JSON blocks to compare large failures without copying the whole
+# result into a second string or sending megabytes for each failed fixture.
+_OUTPUT_BLOCK = 8192
+_FAILURE_LIMIT = 1024 * 1024
+_WINDOW_RADIUS = 96
+
+
+def _json_pieces(value, needs_spelling):
+    if isinstance(value, (list, tuple)):
+        yield "["
+        for i, item in enumerate(value):
+            if i:
+                yield ", "
+            yield from _json_pieces(item, needs_spelling)
+        yield "]"
+    elif isinstance(value, dict):
+        yield "{"
+        for i, (key, item) in enumerate(value.items()):
+            if i:
+                yield ", "
+            if not isinstance(key, str):
+                if key is not None and not isinstance(key, (int, float, bool)):
+                    raise TypeError("Unsupported object key")
+                key = json.dumps(key, allow_nan=False)
+            yield from _json_pieces(key, needs_spelling)
+            yield ": "
+            yield from _json_pieces(item, needs_spelling)
+        yield "}"
+    elif isinstance(value, str):
+        yield '"'
+        for i in range(0, len(value), _OUTPUT_BLOCK):
+            yield json.dumps(value[i:i + _OUTPUT_BLOCK], ensure_ascii=False)[1:-1]
+        yield '"'
+    elif type(value) is int:
+        if not -(2**53 - 1) <= value <= 2**53 - 1:
+            needs_spelling[0] = True
+        yield str(value)
+    else:
+        if type(value) is float and value.is_integer():
+            needs_spelling[0] = True
+        yield json.dumps(value, allow_nan=False)
+
+
+def _json_blocks(value, needs_spelling):
+    buf = StringIO()
+    for piece in _json_pieces(value, needs_spelling):
+        while buf.tell() + len(piece) >= _OUTPUT_BLOCK:
+            take = _OUTPUT_BLOCK - buf.tell()
+            buf.write(piece[:take])
+            yield buf.getvalue()
+            buf.seek(0)
+            buf.truncate()
+            piece = piece[take:]
+        buf.write(piece)
+    if buf.tell():
+        yield buf.getvalue()
+
+
+def _failed_output(result, value, expected):
+    needs_spelling = [False]  # JavaScript drops integral float spelling and can round large integers.
+    left, right = _json_blocks(expected, needs_spelling), _json_blocks(value, needs_spelling)
+    offset = 0
+    prior = ""
+    window = None
+    wire_size = 0
+    for a, b in itertools.zip_longest(left, right, fillvalue=""):
+        # The worker envelope escapes non-ASCII characters. Bound that representation too.
+        block_size = max(len(chunk) if chunk.isascii() else len(json.dumps(chunk)) for chunk in (a, b))
+        wire_size += block_size
+        if not window and a != b:
+            i = next((j for j, (x, y) in enumerate(zip(a, b)) if x != y), min(len(a), len(b)))
+            common = (prior + a[:i])[-_WINDOW_RADIUS:]
+            window = {
+                "start": offset + i - len(common),
+                "expected": common,
+                "actual": common,
+                "expectedTruncated": False,
+                "actualTruncated": False,
+            }
+            a_tail, b_tail = a[i:], b[i:]
+            window_length = len(common) + _WINDOW_RADIUS
+        else:
+            a_tail, b_tail = a, b
+        if window:
+            for key, tail in (("expected", a_tail), ("actual", b_tail)):
+                room = window_length - len(window[key])
+                window[key] += tail[:room]
+                if len(tail) > room:
+                    window[key + "Truncated"] = True
+        if wire_size > _FAILURE_LIMIT and window and all(
+            window[key + "Truncated"] or len(chunk) < _OUTPUT_BLOCK
+            for key, chunk in (("expected", a), ("actual", b))
+        ):
+            result["comparisonWindow"] = window
+            return
+        offset += max(len(a), len(b))
+        prior = a[-_WINDOW_RADIUS:]
+    if wire_size > _FAILURE_LIMIT:
+        result["comparisonWindow"] = window or {
+            "start": offset - len(prior), "expected": prior, "actual": prior,
+            "expectedTruncated": False, "actualTruncated": False,
+        }
+    else:
+        result["actual"] = value
+        if needs_spelling[0] and window:
+            result["comparisonWindow"] = window
+
+
 def grade_case(source, number, method, checker, case, reference_output=False):
     capture = Output()
     result = {"passed": False, "actual": None, "error": None}
@@ -290,12 +398,16 @@ def grade_case(source, number, method, checker, case, reference_output=False):
                     result["passed"] = False
                     capture.write("\n" + diagnostic)
             try:
-                encoded = json.dumps(value, allow_nan=False)
-                result["actual"] = (
-                    value if reference_output or len(encoded) <= 8192 else reprlib.repr(value)
-                )
+                if result["passed"] or reference_output:
+                    encoded = json.dumps(value, allow_nan=False)
+                    if reference_output or len(encoded) <= 8192:
+                        result["actual"] = value
+                    else:
+                        result["actualPreview"] = reprlib.repr(value)
+                else:
+                    _failed_output(result, value, case.get("expected"))
             except (TypeError, ValueError, OverflowError, RecursionError):
-                result["actual"] = reprlib.repr(value)
+                result["actualPreview"] = reprlib.repr(value)
     except BaseException as exc:
         frames = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename == "solution.py"]
         result["error"] = "".join(

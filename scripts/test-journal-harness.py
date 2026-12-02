@@ -1,17 +1,66 @@
 """Independent adapter regression tests for JSON fixtures and Python submissions."""
 
 from pathlib import Path
+import json
 import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from journal_harness import grade_case
+from journal_harness import grade_case, run_case_json
 from judge_checks import compare
 
 
 class JudgeTests(unittest.TestCase):
     def grade(self, number, method, code, inputs, expected):
         return grade_case(code, number, method, "equal", {"input": inputs, "expected": expected})
+
+    def test_failed_result_preserves_large_actual_for_diff(self):
+        original = list(range(10_000))
+        result = self.grade(739, "solve", "class Solution:\n def solve(self, nums): return nums[:-1] + [-1]",
+                            [original], original)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["actual"], original[:-1] + [-1])
+        self.assertNotIn("comparisonWindow", result)
+
+    def test_oversize_window_includes_first_mismatch_and_reports_omissions(self):
+        prefix = "a" * (1024 * 1024 + 8190)
+        for suffix, cropped in [("", False), ("z" * 200, True)]:
+            with self.subTest(suffix=len(suffix)):
+                expected = prefix + "x" + suffix
+                output = run_case_json("class Solution:\n def solve(self, s): return s.replace('x', 'y')",
+                                       0, "solve", "equal", json.dumps({"input": [expected], "expected": expected}), False)
+                self.assertLess(len(output), 1024)
+                result = json.loads(output)
+                self.assertFalse(result["passed"])
+                view = result["comparisonWindow"]
+                self.assertEqual(view["start"], len(prefix) + 1 - 96)
+                self.assertEqual(view["expected"][:97], "a" * 96 + "x")
+                self.assertEqual(view["actual"][:97], "a" * 96 + "y")
+                self.assertEqual(view["expectedTruncated"], cropped)
+                self.assertEqual(view["actualTruncated"], cropped)
+                if not cropped:
+                    self.assertTrue(view["actual"].endswith('"'))
+
+    def test_large_expected_and_small_actual_have_independent_excerpt_ends(self):
+        result = self.grade(0, "solve", "class Solution:\n def solve(self): return ''",
+                            [], "a" * (1024 * 1024))
+        self.assertEqual(result["comparisonWindow"]["actual"], '""')
+        self.assertFalse(result["comparisonWindow"]["actualTruncated"])
+        self.assertTrue(result["comparisonWindow"]["expectedTruncated"])
+
+    def test_numeric_spelling_survives_javascript_number_conversion(self):
+        for expression, expected, spelling in [("1.0", 1, "1.0"), ("2**53+1", 2**53, "9007199254740993")]:
+            with self.subTest(expression=expression):
+                result = self.grade(0, "solve", "class Solution:\n def solve(self): return [" + expression + "]",
+                                    [], [expected])
+                self.assertFalse(result["passed"])
+                self.assertEqual(result["comparisonWindow"]["actual"], "[" + spelling + "]")
+
+    def test_non_json_result_remains_a_labeled_preview(self):
+        result = self.grade(0, "solve", "class Solution:\n def solve(self): return float('nan')", [], 0)
+        self.assertFalse(result["passed"])
+        self.assertIsNone(result["actual"])
+        self.assertEqual(result["actualPreview"], "nan")
 
     def test_binary_search_read_budget_accepts_logarithmic_search(self):
         values = list(range(-10000, 10000, 2))
