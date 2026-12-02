@@ -66,8 +66,8 @@ async function enter(source) {
   }
 }
 
-async function grade(id, count, expectedPass) {
-  await page.locator('#' + id).click();
+async function submit(count, expectedPass) {
+  await page.getByRole('button', {name: 'Submit', exact: true}).click();
   const summary = page.locator('.summary');
   await summary.waitFor();
   assert.equal(await summary.locator('strong').innerText(), expectedPass ? 'Accepted' : 'Wrong Answer');
@@ -105,7 +105,7 @@ try {
   await linger(1400);
   // This looks right on the first example and fails on other inputs.
   await enter('class Solution:\n    def twoSum(self, nums, target):\n        return [0, 1]');
-  await grade('submit', sum.examples.length + sum.tests.length, false);
+  await submit(sum.examples.length + sum.tests.length, false);
   await page.locator('.result-case[open]').first().scrollIntoViewIfNeeded();
   await linger(1200);
   await enter(sum.solution);
@@ -114,14 +114,13 @@ try {
   const fields = page.locator('.case-field textarea');
   await fields.nth(0).fill('[-5, 0, 5, 5]');
   await fields.nth(1).fill('0');
-  await page.locator('#run').click();
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
   await page.getByText('Invalid Testcase', { exact: true }).waitFor();
   await linger(1200);
   await page.locator('#cases-tab').click();
   await fields.nth(0).fill('[-5, 0, 5, 9]');
   await linger(900);
-  await grade('run', sum.examples.length + 1, true);
-  await grade('submit', sum.examples.length + sum.tests.length, true);
+  await submit(sum.examples.length + sum.tests.length + 1, true);
   await page.locator('[data-page="submissions"]').click();
   assert.equal(await page.locator('.submission-entry').count(), 2);
   await linger(1500);
@@ -132,8 +131,7 @@ try {
   await linger(800);
   await choose(brackets);
   await enter(brackets.solution);
-  await grade('run', brackets.examples.length, true);
-  await grade('submit', brackets.examples.length + brackets.tests.length, true);
+  await submit(brackets.examples.length + brackets.tests.length, true);
   await page.locator('#library').click();
   assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`2 of ${problems.length} completed`));
   assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
@@ -172,8 +170,7 @@ try {
   await page.getByRole('searchbox').fill('LRU Cache');
   await choose(cache);
   await enter(cache.solution);
-  await grade('run', cache.examples.length, true);
-  await grade('submit', cache.examples.length + cache.tests.length, true);
+  await submit(cache.examples.length + cache.tests.length, true);
   await page.locator('#library').click();
   assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`3 of ${problems.length} completed`));
   await linger(1400);
@@ -182,14 +179,13 @@ try {
   await page.getByRole('searchbox').fill('704');
   await choose(search);
   await enter('class Solution:\n    def search(self, nums, target):\n        for index, value in enumerate(nums):\n            if value == target:\n                return index\n        return -1');
-  await grade('run', search.examples.length, true);
   await page.locator('#submit').click();
   await page.locator('.summary').getByText('Time Limit Exceeded', {exact: true}).waitFor();
   assert.match(await page.locator('.result-case[open]').innerText(), /Input elements read or requested/);
   await page.locator('[data-page="submissions"]').click();
   await page.locator('.submission-entry summary').getByText('Time Limit Exceeded', {exact: true}).waitFor();
   await enter(search.solution);
-  await grade('submit', search.examples.length + search.tests.length, true);
+  await submit(search.examples.length + search.tests.length, true);
   await close();
   assert.deepEqual(errors, []);
   assert.deepEqual(externalRequests, []);

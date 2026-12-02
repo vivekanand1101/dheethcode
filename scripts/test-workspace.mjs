@@ -30,6 +30,7 @@ async function openProblem(viewport, touch) {
 test('phone, landscape and zoom-equivalent widths keep all three workspace panes usable', async () => {
   const page = await openProblem({width: 390, height: 844}, true);
   try {
+    assert.equal(await page.getByRole('button', {name: 'Run', exact: true}).count(), 0);
     for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [932, 430], [320, 225]]) {
       await page.setViewportSize({width, height});
       for (const name of ['Problem', 'Code', 'Tests']) {
@@ -40,7 +41,7 @@ test('phone, landscape and zoom-equivalent widths keep all three workspace panes
         assert.equal(await page.getByRole('tabpanel').count(), 1);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, width + 'px ' + name);
       }
-      for (const id of ['library','prev','next','run','submit']) {
+      for (const id of ['library','prev','next','submit']) {
         const box = await page.locator('#' + id).boundingBox();
         assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, id + ' at ' + width);
       }
@@ -89,7 +90,7 @@ test('compact workspace supports keyboard navigation, editor escape and testcase
     await page.getByRole('tab', {name:'Tests', exact:true}).click();
     await page.getByRole('button', {name:'Add testcase'}).click();
     await page.locator('textarea[name=target]').fill('xyz');
-    await page.getByRole('button', {name:'Run', exact:true}).click();
+    await page.getByRole('button', {name:'Submit', exact:true}).click();
     await page.getByText('Invalid Testcase', {exact:true}).waitFor();
     await page.getByRole('button', {name:'Edit testcase'}).click();
     assert.equal(await page.evaluate(() => document.activeElement.name), 'target');
@@ -103,6 +104,8 @@ test('compact workspace supports keyboard navigation, editor escape and testcase
     await page.getByRole('tab', {name:'Code',exact:true}).click();
     await code.focus();
     await page.keyboard.press('Control+Enter');
+    assert.equal(await page.getByRole('tab', {name:'Code',exact:true}).getAttribute('aria-selected'), 'true');
+    await page.keyboard.press('Control+Shift+Enter');
     await page.getByRole('tabpanel', {name:'Tests',exact:true}).waitFor();
     await page.locator('.summary').waitFor();
     assert.match(await page.locator('#judge-announcement').textContent(), /testcases passed/);

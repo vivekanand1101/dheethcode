@@ -318,7 +318,7 @@ test('problem navigation offers the description and personal submissions and pre
   }
 });
 
-test('custom Run uses all 100,000 reference answers and rejects a near-end mismatch', async () => {
+test('Submit includes a 100,000-element personal case and rejects its near-end mismatch', async () => {
   const workspace = await browser.newPage();
   try {
     await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
@@ -340,7 +340,7 @@ test('custom Run uses all 100,000 reference answers and rejects a near-end misma
     const days = Array(100_000).fill(45);
     days[days.length - 1] = 70;
     await workspace.locator('.case-field textarea').fill(JSON.stringify(days));
-    await workspace.locator('#run').click();
+    await workspace.locator('#submit').click();
     const summary = workspace.locator('.summary');
     await summary.waitFor();
     assert.equal(await summary.locator('strong').innerText(), 'Accepted');
@@ -350,22 +350,22 @@ test('custom Run uses all 100,000 reference answers and rejects a near-end misma
 class Solution(Solution):
     def dailyTemperatures(self, temperatures):
         waits = super().dailyTemperatures(temperatures)
-        if len(waits) == 100_000:
+        if len(waits) == 100_000 and temperatures[-2:] == [45, 70]:
             waits[-2] = 0
         return waits`;
     await editor.click();
     await workspace.keyboard.press('ControlOrMeta+a');
     await workspace.keyboard.insertText(incorrect);
-    await workspace.locator('#run').click();
+    await workspace.locator('#submit').click();
     await summary.waitFor();
     assert.equal(await summary.locator('strong').innerText(), 'Wrong Answer');
-    const count = temperatures.examples.length;
+    const count = temperatures.examples.length + temperatures.tests.length;
     assert.match(await summary.innerText(), new RegExp(`${count} / ${count + 1} passed`));
 
     assert.equal(await workspace.evaluate(() => window.referenceRuns), 1, 'Editing source must reuse the testcase answer');
     await workspace.locator('#cases-tab').click();
     await workspace.locator('.case-field textarea').fill('[40,41,40]');
-    await workspace.locator('#run').click();
+    await workspace.locator('#submit').click();
     await summary.waitFor();
     assert.equal(await summary.locator('strong').innerText(), 'Accepted');
     assert.equal(await workspace.evaluate(() => window.referenceRuns), 2, 'Editing testcase input must recompute its answer');

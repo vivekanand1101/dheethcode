@@ -18,10 +18,10 @@ const twoSum = problems.find(problem => problem.id === 'two-sum');
 const env = { ...process.env };
 delete env.ELECTRON_RUN_AS_NODE;
 
-async function timedRun(page) {
+async function timedSubmit(page) {
   await page.evaluate(() => {
-    window.runMeasurement = new Promise((resolve, reject) => {
-      document.querySelector('#run').addEventListener('click', () => {
+    window.submitMeasurement = new Promise((resolve, reject) => {
+      document.querySelector('#submit').addEventListener('click', () => {
         const started = performance.now();
         const observer = new MutationObserver(() => {
           const summary = document.querySelector('.summary');
@@ -32,20 +32,20 @@ async function timedRun(page) {
         });
         const timeout = setTimeout(() => {
           observer.disconnect();
-          reject(new Error('Run did not produce a verdict within 20 seconds'));
+          reject(new Error('Submit did not produce a verdict within 20 seconds'));
         }, 20_000);
         observer.observe(document.body, { childList: true, subtree: true });
       }, { capture: true, once: true });
     });
   });
-  await page.locator('#run').click();
-  return page.evaluate(() => window.runMeasurement);
+  await page.locator('#submit').click();
+  return page.evaluate(() => window.submitMeasurement);
 }
 
-async function runFiveTimes(page) {
+async function submitFiveTimes(page) {
   const times = [];
   for (let i = 0; i < 5; i++) {
-    const result = await timedRun(page);
+    const result = await timedSubmit(page);
     assert.equal(result.verdict, 'Accepted');
     times.push(result.ms);
   }
@@ -84,19 +84,19 @@ async function measure(afterEdit) {
     }
     const edit = Math.round(performance.now() - editStart);
     if (burst) {
-      const defaults = await runFiveTimes(page);
+      const defaults = await submitFiveTimes(page);
       await page.locator('#cases-tab').click();
       await page.getByRole('button', { name: 'Add testcase' }).click();
       const fields = page.locator('.case-field textarea');
       await fields.nth(0).fill('[4, -1, 12]');
       await fields.nth(1).fill('11');
-      const custom = await runFiveTimes(page);
+      const custom = await submitFiveTimes(page);
       const externalRequests = await app.evaluate(() => globalThis.externalRequests);
       assert.deepEqual(externalRequests, []);
       return { defaults, custom, externalRequests: externalRequests.length };
     }
-    const first = await timedRun(page);
-    const repeat = await timedRun(page);
+    const first = await timedSubmit(page);
+    const repeat = await timedSubmit(page);
     const verdict = afterEdit ? 'Accepted' : 'Wrong Answer';
     assert.equal(first.verdict, verdict);
     assert.equal(repeat.verdict, verdict);
@@ -117,9 +117,9 @@ if (burst) {
   }
 } else {
   console.log('Five launches per scenario, each with a fresh app process and profile. Filesystem caches are retained.');
-  console.log('Dashboard is launch to first visible question. Run is button click to result in the DOM. Times are milliseconds.');
+  console.log('Dashboard is launch to first visible question. Submit is button click to result in the DOM. Times are milliseconds.');
   for (const afterEdit of [false, true]) {
-    console.log(afterEdit ? 'First Run after entering the reference solution, 150 ms between lines' : 'First Run with the starter, immediately after opening the editor');
+    console.log(afterEdit ? 'First submission after entering the reference solution, 150 ms between lines' : 'First submission with the starter, immediately after opening the editor');
     const samples = [];
     for (let i = 0; i < 5; i++) {
       const sample = await measure(afterEdit);

@@ -48,11 +48,9 @@ for (const [engine, type] of Object.entries({chromium, webkit})) {
       await page.getByRole('button', {name: /^1\. Two Sum\b/}).tap();
       await page.getByRole('tab', {name: 'Code', exact: true}).tap();
       await page.locator('.cm-content').fill(twoSum.solution.trimEnd());
-      await page.getByRole('button', {name: 'Run', exact: true}).tap();
+      await page.getByRole('button', {name: 'Submit', exact: true}).tap();
       const summary = page.locator('.summary');
       await summary.getByText('Accepted', {exact: true}).waitFor();
-      assert.match(await summary.innerText(), new RegExp(twoSum.examples.length + ' / ' + twoSum.examples.length));
-      await page.getByRole('button', {name: 'Submit', exact: true}).tap();
       const total = twoSum.examples.length + twoSum.tests.length;
       await summary.getByText(new RegExp(total + ' / ' + total)).waitFor();
       await audit(page);

@@ -1,6 +1,6 @@
 # dheethcode
 
-Open **dheethcode.app** on your Mac to practice Python 3 offline. The app starts at the problem library. Pick a question, write a solution, and click **Run** to check the examples or your own cases. **Submit** grades against the problem's full suite. Use ⌘ Enter to run or ⌘ Shift Enter to submit.
+Open **dheethcode.app** on your Mac to practice Python 3 offline. The app starts at the problem library. Pick a question, write a solution, and click **Submit** or press ⌘ Shift Enter to grade it against the full suite. Add or edit inputs in **Testcase** to check personal cases in the same submission.
 
 The dashboard heatmap counts each accepted submission on its local calendar day, including repeat accepts for the same problem. The streak counts consecutive days with any submission. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker. Cases have a three-second wall-clock limit by default. The 10,000-element late-pair Two Sum case uses one second. Three large cases allow ten seconds to accommodate slower devices. They cover Maximum XOR (85,000 values), Valid Arrangement (100,000 edges), and Count of Smaller Numbers After Self (100,000 values).
 
@@ -10,7 +10,7 @@ The interface uses JavaScript, HTML, CSS, and CodeMirror inside an Electron Mac 
 
 To open the site on a phone connected to your Mac’s Wi-Fi, run `npm run build` and then `npm run preview -- --host 0.0.0.0` on the Mac. Open the printed **Network** address on your phone. Keep the preview process running while using that address.
 
-On a phone, use **Problem**, **Code**, and **Tests** to switch workspace panels. Run and Submit open the result automatically. In the editor, Escape followed by Tab moves focus back to the surrounding controls. The browser keeps drafts and progress on the device and origin where you practice.
+On a phone, use **Problem**, **Code**, and **Tests** to switch workspace panels. Submit opens the result automatically. In the editor, Escape followed by Tab moves focus back to the surrounding controls. The browser keeps drafts and progress on the device and origin where you practice.
 
 ## Question bank
 
@@ -18,11 +18,11 @@ The desktop and web builds can include a private offline copy of each question. 
 
 The library contains 446 Python 3 questions and 24,833 Submit fixtures. The 445 journal exercises appear in order of first recorded practice, followed by an extra Two Sum exercise. Search by title or problem number, or filter by topic. Dashboard progress reflects attempts made in the app.
 
-The numbered bank includes 1,038 published examples. Select **Run** to try the default examples or edit your own inputs. **Submit** also checks generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
+The numbered bank includes 1,038 published examples. **Submit** checks the original examples, your additional inputs, generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
 
 Each question lists an approach and its time complexity below **Constraints**. Open **Approach and analysis** for the algorithm, input variables, and qualifications such as output size, amortized costs and optional follow-ups.
 
-**Run** checks examples or personal testcases. **Submit** also measures Python function entries and loop back-edges on three calibrated cases per question. Exceeding a work budget produces **Time Limit Exceeded** with the count in the case details. The budgets use the largest of 4,096 steps, 16 times the measured work of the reference and profiled alternatives on that input, and an allowance that grows with input and output size. The regression suite also runs 21 alternative implementations through their full Submit suites. For example, quadratic dynamic programming is a standard solution to Longest Increasing Subsequence at its 2,500-element bound. The wall-clock timer covers every case, including time spent inside built-ins. Finite tests measure the submitted program on the exercised inputs and cannot prove its asymptotic complexity.
+**Submit** measures Python function entries and loop back-edges on three calibrated cases per question. Exceeding a work budget produces **Time Limit Exceeded** with the count in the case details. The budgets use the largest of 4,096 steps, 16 times the measured work of the reference and profiled alternatives on that input, and an allowance that grows with input and output size. The regression suite also runs 21 alternative implementations through their full Submit suites. For example, quadratic dynamic programming is a standard solution to Longest Increasing Subsequence at its 2,500-element bound. The wall-clock timer covers every case, including time spent inside built-ins. Finite tests measure the submitted program on the exercised inputs and cannot prove its asymptotic complexity.
 
 Selected search cases also count reads and copies of input elements. Binary Search, two rotated-array searches and Median of Two Sorted Arrays use `8 × ceil(log₂(n + 1))` reads for total input length `n`. Running Sum and Product of Array Except Self allow `8 × n` reads on selected arrays, so repeatedly copying prefixes can exceed the limit. The case details identify the exhausted budget.
 
@@ -46,8 +46,8 @@ On macOS, install Node.js 24.12+ and run `npm ci`. Native judge verification req
 | `node scripts/verify-bank.mjs` | Verify every reference solution against its entire local suite using Python 3 |
 | `node scripts/calibrate-work.mjs` | Rebuild per-case budgets with Python 3.13 after changing references, accepted alternatives, or fixtures |
 | `npm test` | Check the question bank, Python grading, dashboard and responsive workspace with installed Google Chrome |
-| `npm run test:mobile` | Build the site and test real phone-sized Run, Submit and persistence in Chrome and WebKit, including automated accessibility checks. Install WebKit once with `npx playwright-core install webkit`. |
-| `node scripts/benchmark-desktop.mjs` | Measure fresh-process dashboard launch and Python Run latency on this Mac |
+| `npm run test:mobile` | Build the site and test phone-sized submission and persistence in Chrome and WebKit, including automated accessibility checks. Install WebKit once with `npx playwright-core install webkit`. |
+| `node scripts/benchmark-desktop.mjs` | Measure fresh-process dashboard launch and submission latency on this Mac |
 | `npm run test:desktop` | Test the packaged Mac app offline, including quit and relaunch |
 | `npm run record` | Record the packaged app's end-to-end test to `release/recordings/python-practice-walkthrough.mp4` |
 
