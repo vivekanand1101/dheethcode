@@ -2,6 +2,7 @@ import { complexityFor } from './bank/complexity.js';
 import { loadSavedStatement, renderSavedStatement } from './source-statement.js';
 import { difficultyLabel } from './difficulty.js';
 import logoUrl from '../desktop/icon.svg?url';
+import { installPopupDismissal } from './popup-dismissal.js';
 import { initClock } from './practice-clock.js';
 import { problems } from './problems.js';
 import { judge, warmPython } from './runner.js';
@@ -100,9 +101,16 @@ function prose(text) {
   return paragraph;
 }
 
+installPopupDismissal(() => document.querySelectorAll('.problem-disclosure[open]'), (popup, returnFocus) => {
+  popup.open = false;
+  if (returnFocus) popup.querySelector('summary').focus();
+});
+
 function disclosure(label, text) {
   const details = node('details', undefined, 'problem-disclosure');
-  details.append(node('summary', label), node('div', text, 'chip-content'));
+  const content = node('div', text, 'chip-content');
+  content.tabIndex = -1;
+  details.append(node('summary', label), content);
   return details;
 }
 

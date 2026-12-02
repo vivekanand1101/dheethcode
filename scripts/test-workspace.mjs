@@ -6,7 +6,7 @@ import { createServer } from 'vite';
 let browser, server, origin;
 before(async () => {
   server = await createServer({
-    server: { host: '127.0.0.1', port: 0, hmr: false },
+    server: { host: '127.0.0.1', port: 0, strictPort: false, hmr: false },
     cacheDir: 'node_modules/.vite-workspace-tests',
     logLevel: 'error',
   });
@@ -165,3 +165,40 @@ test('offline statements preserve example formatting and render only local diagr
       images: [['A pixel', true]], fallback: true, unsafe: false});
   } finally { await page.close(); }
 });
+
+for (const touch of [false, true]) {
+  test((touch ? 'tap' : 'click') + ' outside dismisses chips and timer while inside controls still work', async () => {
+    const page = await openProblem(touch ? {width: 390, height: 844} : {width: 1280, height: 800}, touch);
+    page.setDefaultTimeout(5000);
+    const activate = locator => touch ? locator.tap() : locator.click();
+    try {
+      const hint = page.locator('.problem-disclosure').filter({has: page.getByText('Hint', {exact: true})});
+      const topics = page.locator('.problem-disclosure').filter({has: page.getByText('Topics', {exact: true})});
+      const clock = page.getByRole('button', {name: /Practice timer/});
+      const heading = page.locator('#problem h1');
+      await activate(hint.locator('summary'));
+      await activate(hint.locator('.chip-content'));
+      assert.ok(await hint.locator('.chip-content').isVisible());
+      await activate(heading);
+      assert.equal(await hint.locator('.chip-content').isVisible(), false);
+
+      await activate(hint.locator('summary'));
+      await activate(topics.locator('summary'));
+      assert.equal(await hint.locator('.chip-content').isVisible(), false);
+      assert.ok(await topics.locator('.chip-content').isVisible());
+
+      await activate(clock);
+      assert.equal(await topics.locator('.chip-content').isVisible(), false);
+      await activate(page.getByRole('button', {name: 'Countdown', exact: true}));
+      assert.ok(await page.getByRole('spinbutton', {name: 'Minutes'}).isVisible());
+      await activate(page.getByRole('button', {name: 'Next problem', exact: true}));
+      assert.equal(await clock.getAttribute('aria-expanded'), 'false');
+
+      await hint.locator('summary').focus();
+      await page.keyboard.press('Enter');
+      await page.keyboard.press('Escape');
+      assert.equal(await hint.locator('.chip-content').isVisible(), false);
+      assert.ok(await hint.locator('summary').evaluate(el => el === document.activeElement));
+    } finally { await page.close(); }
+  });
+}

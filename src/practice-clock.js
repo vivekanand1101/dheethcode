@@ -1,4 +1,5 @@
 import './practice-clock.css';
+import { installPopupDismissal } from './popup-dismissal.js';
 
 const storageKey = 'practice-room:clock-v1';
 const defaultDuration = 25 * 60_000;
@@ -120,15 +121,7 @@ export function initClock(container) {
     update();
   };
   reset.onclick = () => { state.elapsed = 0; state.started = null; update(); };
-  container.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && !panel.hidden) { event.stopPropagation(); close(true); }
-  });
-  document.addEventListener('pointerdown', event => {
-    if (!panel.hidden && !container.contains(event.target)) close(false);
-  });
-  container.addEventListener('focusout', event => {
-    if (event.relatedTarget && !container.contains(event.relatedTarget)) close(false);
-  });
+  installPopupDismissal(() => panel.hidden ? [] : [container], (_, returnFocus) => close(returnFocus));
   window.addEventListener('storage', event => {
     if (event.key === storageKey || event.key === null) { state = restore(); render(); }
   });
