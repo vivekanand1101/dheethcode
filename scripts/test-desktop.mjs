@@ -55,6 +55,11 @@ async function choose(problem) {
   await page.getByRole('heading', { name: problem.number + '. ' + problem.title, exact: true }).waitFor();
 }
 
+async function searchProblems(query) {
+  await page.getByRole('searchbox').fill(query);
+  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+}
+
 async function enter(source) {
   const editor = page.locator('.cm-content');
   await editor.click();
@@ -78,7 +83,7 @@ async function submit(count, expectedPass) {
 try {
   await mkdir(path.dirname(defaultProfile), { recursive: true });
   await launch(customProfile);
-  assert.equal(await page.locator('.ldb-streak').innerText(), '0 days');
+  assert.equal(await page.locator('.ldb-problem[aria-description="Todo"]').count(), problems.length);
   await linger(1800);
   const sum = problems.find(problem => problem.id === 'two-sum');
   const brackets = problems.find(problem => problem.id === 'valid-parentheses');
@@ -125,17 +130,15 @@ try {
   assert.equal(await page.locator('.submission-entry').count(), 2);
   await linger(1500);
   await page.locator('#library').click();
-  assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
-  await page.getByRole('searchbox').fill('20 Valid Parentheses');
+  assert.equal(await page.locator('.ldb-problem[aria-description="Solved"]').count(), 1);
+  await searchProblems('20 Valid Parentheses');
   assert.equal(await page.locator('.ldb-problem').count(), 1);
   await linger(800);
   await choose(brackets);
   await enter(brackets.solution);
   await submit(brackets.examples.length + brackets.tests.length, true);
   await page.locator('#library').click();
-  assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`2 of ${problems.length} completed`));
-  assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
-  await page.locator('[data-view="submissions"]').click();
+  assert.equal(await page.locator('.ldb-problem[aria-description="Solved"]').count(), 2);
   await linger(1800);
   await close();
 
@@ -143,9 +146,9 @@ try {
   await assert.rejects(lstat(defaultProfile), { code: 'ENOENT' });
   await rename(customProfile, defaultProfile);
   await launch();
-  assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
-  assert.equal(await page.locator('.ldb-attempt-count').innerText(), '3');
-  assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`2 of ${problems.length} completed`));
+  await page.getByRole('group', {name: 'Status'}).getByRole('button', {name: 'Solved', exact: true}).click();
+  await page.getByRole('button', {name: 'Submit', exact: true}).click();
+  assert.equal(await page.locator('.ldb-problem').count(), 2);
   await linger(1800);
   await choose(sum);
   await page.locator('#practice-clock .pc-trigger').click();
@@ -167,16 +170,16 @@ try {
   assert.equal(await page.locator('#problem').getByRole('heading', { name: '1. Two Sum' }).count(), 1);
   await page.locator('#library').click();
   const cache = problems.find(item => item.number === 146);
-  await page.getByRole('searchbox').fill('LRU Cache');
+  await searchProblems('LRU Cache');
   await choose(cache);
   await enter(cache.solution);
   await submit(cache.examples.length + cache.tests.length, true);
   await page.locator('#library').click();
-  assert.match(await page.locator('.ldb-progress-line').innerText(), new RegExp(`3 of ${problems.length} completed`));
+  assert.equal(await page.locator('.ldb-problem[aria-description="Solved"]').count(), 3);
   await linger(1400);
 
   const search = problems.find(item => item.number === 704);
-  await page.getByRole('searchbox').fill('704');
+  await searchProblems('704');
   await choose(search);
   await enter('class Solution:\n    def search(self, nums, target):\n        for index, value in enumerate(nums):\n            if value == target:\n                return index\n        return -1');
   await page.locator('#submit').click();

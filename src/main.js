@@ -553,10 +553,13 @@ function openLibrary() {
   dashboardOpen = true;
   showWorkspace(false);
   document.title = 'Problem List · dheethcode';
-  const history = problems.flatMap(item => submissions(item.id).map(record => ({
-    problemId: item.id, passed: record.accepted, date: new Date(record.at).toISOString(),
-  })));
-  showDashboard({problems, history, onSelect: id => {
+  const statuses = new Map(problems.map(({ id }) => {
+    if (solved.has(id)) return [id, 'Solved'];
+    const records = submissions(id);
+    if (records.some(record => record?.accepted)) return [id, 'Solved'];
+    return [id, records.length ? 'Attempted' : 'Todo'];
+  }));
+  showDashboard({problems, getStatus: item => statuses.get(item.id), onSelect: id => {
     const selection = problems.find(item => item.id === id);
     if (!selection) return;
     showWorkspace(true);

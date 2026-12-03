@@ -41,9 +41,9 @@ for (const [engine, type] of Object.entries({chromium, webkit})) {
         assert.ok(bounds[0] <= width && bounds[0] === bounds[1], engine + ' library overflows at ' + width + ': ' + bounds);
       }
       await page.setViewportSize({width: 390, height: 844});
-      const filter = page.getByRole('combobox', {name: 'Filter by topic'});
-      await filter.selectOption('Arrays');
+      await page.getByRole('group', {name: 'Topics'}).getByRole('button', {name: 'Arrays', exact: true}).tap();
       await page.getByRole('searchbox').fill('Two Sum');
+      await page.getByRole('button', {name: 'Submit', exact: true}).tap();
       await audit(page);
       await page.getByRole('button', {name: /^1\. Two Sum\b/}).tap();
       await page.getByRole('tab', {name: 'Code', exact: true}).tap();
@@ -56,9 +56,10 @@ for (const [engine, type] of Object.entries({chromium, webkit})) {
       await audit(page);
       await page.reload();
       await page.getByRole('button', { name: /^1\. Two Sum\b/ }).and(page.locator('[aria-description="Solved"]')).waitFor();
-      assert.equal(await page.locator('.ldb-attempt-count').innerText(), '1');
-      await page.getByRole('navigation', {name: 'Practice dashboard'}).getByRole('button', {name: 'Submissions'}).tap();
-      await page.getByRole('button', {name: /Accepted.*Two Sum/}).waitFor();
+      await page.getByRole('group', {name: 'Status'}).getByRole('button', {name: 'Solved', exact: true}).tap();
+      await page.getByRole('button', {name: 'Submit', exact: true}).tap();
+      assert.equal(await page.locator('.ldb-problem').count(), 1);
+      assert.match(await page.locator('.ldb-problem').innerText(), /Two Sum/);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

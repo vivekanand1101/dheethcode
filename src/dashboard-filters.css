@@ -1,0 +1,31 @@
+.problem-filters { margin-block: 0 20px; }
+.problem-filters button { appearance: none; border: 0; touch-action: manipulation; }
+.filter-groups { display: grid; grid-template-columns: auto 1fr; gap: 10px 24px; }
+.filter-groups fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; min-width: 0; padding: 0; margin: 0; border: 0; }
+.filter-groups fieldset:first-child { grid-column: 1 / -1; }
+.filter-groups legend { padding: 0; margin-bottom: 5px; color: #5b5b5f; font-size: 13px; font-weight: 550; }
+.ldb .filter-choice, .ldb .filter-token { padding: 5px 11px; border-radius: 15px; background: #f3f3f4; font-size: 13px; line-height: 18px; }
+.filter-count { margin-left: 6px; font-size: 11px; }
+.ldb .filter-choice:hover { background: #e8e8ea; }
+.ldb .filter-choice[aria-pressed=true] { background: #2b2b2d; color: white; }
+.filter-actions { display: flex; gap: 8px; align-items: stretch; margin-top: 17px; }
+.filter-query { min-width: 0; flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; padding: 4px 7px; border: 1px solid #bdbdc1; border-radius: 7px; }
+.filter-query:focus-within { border-color: #577a99; }
+.filter-query input { flex: 1 1 14em; min-width: 0; max-width: 100%; padding: 4px; font: inherit; border: 0; border-radius: 3px; background: transparent; }
+.filter-query input::placeholder { color: #636369; }
+.filter-selections { display: contents; }
+.ldb .filter-token { max-width: 100%; overflow-wrap: anywhere; background: #e6eff6; color: #254863; text-align: start; }
+.filter-token::after { margin-left: 6px; content: '×'; }
+.ldb .filter-submit, .ldb .filter-clear { align-self: center; min-height: 38px; padding: 6px 13px; border-radius: 7px; }
+.ldb .filter-submit { color: #fff; background: #29292c; font-weight: 600; }
+.ldb .filter-submit:hover { background: #404045; }
+.ldb .filter-clear { color: #304457; background: #fff; }
+.ldb .filter-clear:hover { background: #f2f4f6; }
+@media (max-width: 650px) {
+  .filter-groups { grid-template-columns: minmax(0,1fr); }
+  .filter-actions { flex-wrap: wrap; }
+  .filter-query { flex-basis: 100%; }
+  .filter-query input { min-height: 36px; font-size: 16px; }
+  .ldb .filter-choice, .ldb .filter-token { min-height: 32px; }
+  .ldb .filter-submit, .ldb .filter-clear { min-height: 44px; }
+}

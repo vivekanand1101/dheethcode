@@ -1,8 +1,8 @@
 # dheethcode
 
-Open **dheethcode.app** on your Mac to practice Python 3 offline. The app starts at the problem library. Pick a question, write a solution, and click **Submit** or press ⌘ Shift Enter to grade it against the full suite. Add or edit inputs in **Testcase** to check personal cases in the same submission.
+Open **dheethcode.app** on your Mac to practice Python 3 offline. The app opens to the Problem List. Pick a question, write a solution, and click **Submit** or press ⌘ Shift Enter to grade it against the full suite. Add or edit inputs in **Testcase** to check personal cases in the same submission.
 
-The dashboard heatmap counts each accepted submission on its local calendar day, including repeat accepts for the same problem. The streak counts consecutive days with any submission. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker. Cases have a three-second wall-clock limit by default. The 10,000-element late-pair Two Sum case uses one second. Three large cases allow ten seconds to accommodate slower devices. They cover Maximum XOR (85,000 values), Valid Arrangement (100,000 edges), and Count of Smaller Numbers After Self (100,000 values).
+Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker. Cases have a three-second wall-clock limit by default. The 10,000-element late-pair Two Sum case uses one second. Three large cases allow ten seconds to accommodate slower devices. They cover Maximum XOR (85,000 values), Valid Arrangement (100,000 edges), and Count of Smaller Numbers After Self (100,000 values).
 
 Enable **Vim** in the editor toolbar for modal editing. Open the clock in the problem toolbar to start a stopwatch or set a countdown. Your Vim preference and clock state are saved locally.
 
@@ -16,7 +16,7 @@ On a phone, use **Problem**, **Code**, and **Tests** to switch workspace panels.
 
 The desktop and web builds can include a private offline copy of each question. Put the saved record for a question in `.local/statements/<problem-number>.json` before building. Each record has a title and a tree of text and formatting elements. The reader loads it when you open the question, including its examples, explanations, diagrams, constraints, and follow-ups. With no saved copy, it displays the bundled practice description. Git ignores the private records.
 
-The library contains 446 Python 3 questions and 24,833 Submit fixtures. The 445 journal exercises appear in order of first recorded practice, followed by an extra Two Sum exercise. Search by title or problem number, or filter by topic. Dashboard progress reflects attempts made in the app.
+The library contains 446 Python 3 questions and 24,833 Submit fixtures. The 445 journal exercises appear in order of first recorded practice, followed by an extra Two Sum exercise. In the Problem List, select any number of topics, difficulties, and statuses, or search by title or problem number. Click **Submit** to apply the filters. The list matches any selection within a group and requires a match in every selected group. A problem is marked Solved once you submit an accepted solution.
 
 The numbered bank includes 1,038 published examples. **Submit** checks the original examples, your additional inputs, generated edge cases, journal regressions and applicable size limits. Tree and list exercises expose Python node objects to your code. Design exercises take a sequence of operations and argument lists. Problems with several valid answers have problem-specific judges, and randomized exercises include a reproducible sampling check on submission.
 
