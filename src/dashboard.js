@@ -1,4 +1,5 @@
 import { mountProblemFilters } from './dashboard-filters.js';
+import { renderProfile } from './profile.js';
 import { difficultyLabel } from './difficulty.js';
 import './dashboard.css';
 import logoUrl from '../desktop/icon.svg?url';
@@ -25,7 +26,7 @@ export function hideDashboard() {
   if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
 }
 
-export function showDashboard({ problems, getStatus, onSelect }) {
+export function showDashboard({ problems, getStatus, getHistory, onSelect }) {
   hideDashboard();
   previousTitle = document.title;
   previousFocus = document.activeElement;
@@ -36,6 +37,10 @@ export function showDashboard({ problems, getStatus, onSelect }) {
     <a class="ldb-skip" href="#dashboard-list">Skip to problem list</a>
     <header class="ldb-header"><div class="ldb-width ldb-bar">
       <div class="ldb-brand"><img src="${logoUrl}" width="30" height="30" alt=""><span>dheethcode</span></div>
+      <nav aria-label="Dashboard">
+        <button type="button" aria-current="page" data-view="problems">Problems</button>
+        <button type="button" data-view="profile">Profile</button>
+      </nav>
     </div></header>
     <main class="ldb-width ldb-listing">
       <h1>Problem List</h1>
@@ -45,11 +50,36 @@ export function showDashboard({ problems, getStatus, onSelect }) {
         <div class="ldb-row ldb-row-head" aria-hidden="true"><span>Status</span><span>Title</span><span>Topic</span><span>Difficulty</span></div>
         <div class="ldb-results"></div>
       </section>
-    </main>`;
+    </main>
+    <main class="ldb-width" id="dashboard-profile" tabindex="-1" hidden></main>`;
   inertSiblings = [...document.body.children].filter(el => el instanceof HTMLElement && !el.inert && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
   inertSiblings.forEach(el => { el.inert = true; });
   document.body.append(root);
   document.title = 'Problem List · dheethcode';
+
+  const listing = root.querySelector('.ldb-listing');
+  const profile = root.querySelector('#dashboard-profile');
+  const skip = root.querySelector('.ldb-skip');
+  const navigation = root.querySelectorAll('[data-view]');
+  for (const button of navigation) {
+    button.onclick = () => {
+      const showProfile = button.dataset.view === 'profile';
+      listing.hidden = showProfile;
+      profile.hidden = !showProfile;
+      if (showProfile && !profile.childElementCount) {
+        const solvedCount = problems.filter(problem => getStatus(problem) === 'Solved').length;
+        renderProfile(profile, problems, getHistory(), solvedCount);
+      }
+      for (const item of navigation) {
+        if (item === button) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      }
+      skip.href = showProfile ? '#dashboard-profile' : '#dashboard-list';
+      skip.textContent = showProfile ? 'Skip to profile' : 'Skip to problem list';
+      document.title = (showProfile ? 'Profile' : 'Problem List') + ' · dheethcode';
+      root.scrollTop = 0;
+    };
+  }
 
   const results = root.querySelector('.ldb-results');
   const announcement = root.querySelector('[role="status"]');

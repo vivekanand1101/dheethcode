@@ -559,7 +559,12 @@ function openLibrary() {
     if (records.some(record => record?.accepted)) return [id, 'Solved'];
     return [id, records.length ? 'Attempted' : 'Todo'];
   }));
-  showDashboard({problems, getStatus: item => statuses.get(item.id), onSelect: id => {
+  function getHistory() {
+    return problems.flatMap(({ id }) => submissions(id)
+      .filter(record => record?.at != null)
+      .map(record => ({ problemId: id, passed: record.accepted, date: new Date(record.at) })));
+  }
+  showDashboard({problems, getHistory, getStatus: item => statuses.get(item.id), onSelect: id => {
     const selection = problems.find(item => item.id === id);
     if (!selection) return;
     showWorkspace(true);

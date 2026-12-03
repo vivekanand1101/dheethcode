@@ -5,6 +5,7 @@ import { createServer } from 'vite';
 import { problems } from '../src/problems.js';
 
 let server, browser, page, origin;
+const today = '2026-12-01T00:30:00+05:30';
 
 before(async () => {
   server = await createServer({
@@ -19,6 +20,7 @@ before(async () => {
   );
   page = await browser.newPage({ locale: 'en-US', timezoneId: 'Asia/Kolkata' });
   page.setDefaultTimeout(10000);
+  await page.clock.setFixedTime(new Date(today));
   await page.route('**/seed-history', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
 });
 
@@ -53,13 +55,101 @@ async function openDashboard(history = []) {
   await page.getByRole('heading', { name: 'Problem List' }).waitFor();
 }
 
+async function openProfile(history = []) {
+  await openDashboard(history);
+  await page.getByRole('navigation').getByRole('button', {name: 'Profile', exact: true}).click();
+}
+
 test('the dashboard opens directly to the problem list', async () => {
   await openDashboard();
   const dashboard = page.locator('.ldb');
   assert.equal(await dashboard.locator('.ldb-problem').count(), problems.length);
   for (const name of ['Library', 'Up next', 'Your progress', 'Accepted submissions', 'Submissions']) {
-    assert.equal(await dashboard.getByText(name, { exact: true }).count(), 0);
+    assert.equal(await dashboard.getByText(name, { exact: true }).first().isVisible(), false);
   }
+});
+
+test('visiting Profile and returning preserves the applied filters and draft search', async () => {
+  await openDashboard();
+  const topics = page.getByRole('group', {name: 'Topics'});
+  await topics.getByRole('button', {name: 'Stacks', exact: true}).click();
+  const search = page.getByRole('searchbox');
+  await search.fill('Daily Temperatures');
+  await search.press('Enter');
+  await search.fill('unfinished query');
+
+  const nav = page.getByRole('navigation');
+  await nav.getByRole('button', {name: 'Profile', exact: true}).click();
+  await page.getByRole('heading', {name: 'Your progress', exact: true}).waitFor();
+  await page.getByRole('heading', {name: 'Accepted submissions', exact: true}).waitFor();
+  assert.equal(await search.isVisible(), false);
+  assert.equal(await page.locator('.ldb-streak').innerText(), '0 days');
+  assert.equal(await page.locator('.ldb-attempt-count').innerText(), '0');
+
+  await nav.getByRole('button', {name: 'Problems', exact: true}).click();
+  await page.getByRole('heading', {name: 'Problem List', exact: true}).waitFor();
+  assert.ok(await page.getByRole('button', {name: 'Remove Stacks', exact: true}).isVisible());
+  assert.ok(await page.getByRole('button', {name: 'Remove Daily Temperatures', exact: true}).isVisible());
+  assert.equal(await search.inputValue(), 'unfinished query');
+  const rows = page.locator('.ldb-problem');
+  assert.equal(await rows.count(), 1);
+  assert.match(await rows.innerText(), /Daily Temperatures/);
+});
+
+test('heatmap counts only accepted answers on their local day, including repeat submissions', async () => {
+  const history = [
+    attempt('2026-11-30T19:00:00Z','two-sum',true), // December 1 in Kolkata
+    attempt('2026-12-01T00:10:00+05:30','two-sum',true),
+    attempt('2026-12-01T00:12:00+05:30'),
+    attempt('2026-11-30T18:29:59Z'),
+  ];
+  for (const [day, count] of [[29,1],[28,4],[27,7]]) {
+    for (let i=0; i<count; i++) history.push(attempt('2026-11-'+day+'T12:00:00+05:30','two-sum',true));
+  }
+  await openProfile(history);
+  const day = (date, count) => page.getByRole('button', {name: date + ', 2026 · ' + count + ' accepted submission' + (count === 1 ? '' : 's'), exact:true});
+  const cells = [day('November 30',0), day('November 29',1), day('December 1',2), day('November 28',4), day('November 27',7)];
+  const colors = new Set();
+  for (const [level,cell] of cells.entries()) {
+    assert.equal(await cell.getAttribute('data-level'), String(level));
+    colors.add(await cell.evaluate(el=>getComputedStyle(el).backgroundColor));
+  }
+  assert.equal(colors.size,5);
+  assert.equal(await page.locator('.ldb-heat-summary').innerText(),'14 accepted · 4 active days');
+  await page.getByText(`1 of ${problems.length} completed`, {exact: true}).waitFor();
+  assert.equal(await page.locator('.ldb-streak').innerText(),'5 days');
+  assert.equal(await page.locator('.ldb-attempt-count').innerText(),String(history.length));
+  assert.equal(await cells[2].getAttribute('aria-current'),'date');
+  await cells[2].focus();
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await cells[0].evaluate(el=>el===document.activeElement),true);
+});
+
+test('activity period includes earlier years, leap day, and omits future calendar dates', async () => {
+  await openProfile([
+    attempt('2024-02-29T09:00:00+05:30','two-sum',true),
+    attempt('2026-11-29T09:00:00+05:30'), attempt('2026-11-30T23:59:59+05:30'),
+    attempt('2026-12-01T00:00:00+05:30'),
+  ]);
+  assert.equal(await page.locator('.ldb-streak').innerText(),'3 days');
+  const cells = page.locator('.ldb-heat-days button');
+  assert.equal(await cells.count(),365);
+  await page.getByLabel('Activity period').selectOption('2024');
+  assert.equal(await cells.count(),366);
+  await page.getByRole('button',{name:'February 29, 2024 · 1 accepted submission', exact:true}).waitFor();
+  assert.equal(await page.locator('.ldb-heat-summary').innerText(),'1 accepted · 1 active day');
+  await page.getByLabel('Activity period').selectOption('2026');
+  assert.equal(await cells.count(),335);
+  assert.equal(await cells.last().getAttribute('aria-current'),'date');
+});
+
+test('yesterday keeps a streak active, while a missed local day breaks it', async () => {
+  await openProfile([attempt('2026-11-29T23:10:00+05:30'), attempt('2026-11-30T00:01:00+05:30')]);
+  assert.equal(await page.locator('.ldb-streak').innerText(), '2 days');
+  await openProfile([attempt('2026-11-28T08:00:00+05:30'), attempt('2026-11-29T23:59:00+05:30')]);
+  assert.equal(await page.locator('.ldb-streak').innerText(), '0 days');
+  await openProfile([attempt('2026-11-29T23:59:00+05:30'), attempt(today)]);
+  assert.equal(await page.locator('.ldb-streak').innerText(), '1 day');
 });
 
 test('topic and difficulty selections combine with a title or problem number', async () => {
