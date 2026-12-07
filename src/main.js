@@ -59,7 +59,7 @@ let execution = null;
 let busy = false;
 let editor;
 let editorLoading;
-let clockInitialized = false;
+let clock;
 let page = 'description';
 const panes = initWorkspacePanes(el('workspace'), () => editor?.measure());
 const solved = new Set(problems.filter(item => read('solved:' + item.id) === 'yes').map(item => item.id));
@@ -117,6 +117,20 @@ function disclosure(label, text) {
   content.tabIndex = -1;
   details.append(node('summary', label), content);
   return details;
+}
+
+function problemSpoiler(label, ...paragraphs) {
+  const section = node('details', undefined, 'problem-spoiler');
+  section.append(node('summary', label));
+
+  // Keep concealed answers out of the reader, including find-in-page results.
+  const answer = node('div', undefined, 'spoiler-answer');
+  answer.append(...paragraphs.map(text => node('p', text)));
+  section.addEventListener('toggle', () => {
+    if (section.open) section.append(answer);
+    else answer.remove();
+  });
+  return section;
 }
 
 function pythonSource(source) {
@@ -183,19 +197,9 @@ function renderProblem() {
     } else {
       appendProblemStatement(statement);
     }
-    const judgeNotes = node('ul', undefined, 'constraints');
-    if ([4, 33, 153, 704].includes(problem.number)) {
-      judgeNotes.append(node('li', 'On selected Submit cases, the input read limit is 8 × ⌈log₂(n + 1)⌉ elements, where n is the total length of the input arrays. Repeated reads and elements copied by slicing count. Reading an array’s length is free.'));
-    }
-    if ([238, 1480].includes(problem.number)) {
-      judgeNotes.append(node('li', 'On selected Submit cases, the input read limit is 8 × n elements. Copying a prefix charges one read per copied element.'));
-    }
     const {approach, time, notes} = complexityFor(problem.number);
-    const explanation = node('details', undefined, 'complexity-notes');
-    explanation.append(node('summary', 'Approach and analysis'), node('p', approach), node('p', notes));
-    if (judgeNotes.childElementCount) body.append(node('h2', 'Local judge limits'), judgeNotes);
-    body.append(node('h2', 'Time complexity'), node('p', time),
-      node('p', 'Submit measures Python loop steps and calls on selected inputs. Exceeding a work budget or the case timer gives Time Limit Exceeded.'), explanation);
+    body.append(problemSpoiler('Time complexity', time),
+      problemSpoiler('Approach and analysis', approach, notes));
   } else {
     body.append(node('h1', 'Submissions'));
     const history = submissions();
@@ -226,25 +230,41 @@ function renderEditor() {
   if (editorLoading) return;
   el('save-status').textContent = 'Loading editor…';
   el('vim-toggle').disabled = true;
-  el('submit').disabled = true;
+  el('run').disabled = el('submit').disabled = true;
   editorLoading = import('./python-editor.js').then(({createEditor}) => {
     el('vim-toggle').disabled = false;
     editor = createEditor({read, save});
     editor.setProblem(problem);
-    el('submit').disabled = false;
+    el('run').disabled = el('submit').disabled = false;
   }).catch(() => {
     editorLoading = undefined;
     el('save-status').textContent = 'Could not load the editor. Reopen this problem to retry.';
   });
 }
 
+function exampleCases() {
+  return problem.publishedExamples ?? problem.examples;
+}
+
+function caseStorageKey() {
+  return (problem.publishedExamples ? 'published-cases:' : 'cases:') + problem.id;
+}
+
 function loadCaseFields() {
-  const defaults = problem.examples.map(item => item.input.map(value => JSON.stringify(value)));
+  const defaults = exampleCases().map(item => item.input.map(value => JSON.stringify(value)));
+  const validRows = rows => Array.isArray(rows) && rows.every(row =>
+    Array.isArray(row) && row.length === problem.params.length && row.every(value => typeof value === 'string'));
   try {
-    const fields = JSON.parse(read('cases:' + problem.id));
-    if (Array.isArray(fields) && fields.length >= defaults.length && fields.every(
-      row => Array.isArray(row) && row.length === problem.params.length && row.every(value => typeof value === 'string')
-    )) return fields;
+    const saved = JSON.parse(read(caseStorageKey()));
+    if (validRows(saved) && saved.length > 0) return saved;
+    if (problem.publishedExamples) {
+      const prior = JSON.parse(read('cases:' + problem.id));
+      if (validRows(prior)) {
+        const edited = prior.filter((row, i) =>
+          !problem.examples[i] || row.some((value, j) => value !== JSON.stringify(problem.examples[i].input[j])));
+        return [...defaults, ...edited];
+      }
+    }
   } catch { /* Use problem examples if stored testcases cannot be read. */ }
   return defaults;
 }
@@ -262,7 +282,25 @@ function renderCases(body) {
       renderConsole();
       el('console-body').querySelectorAll('.case-chip')[index]?.focus();
     });
-    choices.append(button);
+    const tab = node('span', undefined, 'case-tab');
+    tab.append(button);
+    if (caseFields.length > 1) {
+      const remove = node('button', '×', 'case-remove');
+      remove.type = 'button';
+      remove.disabled = busy;
+      remove.title = 'Remove Case ' + (index + 1);
+      remove.setAttribute('aria-label', remove.title);
+      remove.onclick = () => {
+        caseFields.splice(index, 1);
+        if (index < selectedExample) selectedExample--;
+        selectedExample = Math.min(selectedExample, caseFields.length - 1);
+        save(caseStorageKey(), JSON.stringify(caseFields));
+        renderConsole();
+        el('console-body').querySelector('.case-chip[aria-pressed=true]')?.focus();
+      };
+      tab.append(remove);
+    }
+    choices.append(tab);
   });
   const add = node('button', '+', 'case-add');
   add.type = 'button';
@@ -272,24 +310,11 @@ function renderCases(body) {
   add.addEventListener('click', () => {
     caseFields.push([...caseFields[selectedExample]]);
     selectedExample = caseFields.length - 1;
-    save('cases:' + problem.id, JSON.stringify(caseFields));
+    save(caseStorageKey(), JSON.stringify(caseFields));
     renderConsole();
     el('console-body').querySelector('textarea')?.focus();
   });
   choices.append(add);
-  if (selectedExample >= problem.examples.length) {
-    const remove = node('button', 'Remove', 'case-remove');
-    remove.type = 'button';
-    remove.disabled = busy;
-    remove.addEventListener('click', () => {
-      caseFields.splice(selectedExample, 1);
-      selectedExample = Math.min(selectedExample, caseFields.length - 1);
-      save('cases:' + problem.id, JSON.stringify(caseFields));
-      renderConsole();
-      el('console-body').querySelector('.case-chip[aria-pressed=true]')?.focus();
-    });
-    choices.append(remove);
-  }
   body.append(choices);
   problem.params.forEach((param, index) => {
     const row = node('label', undefined, 'data-row case-field');
@@ -314,7 +339,7 @@ function renderCases(body) {
         body.querySelector('.case-error')?.remove();
       }
       preparedCases.delete(fields);
-      save('cases:' + problem.id, JSON.stringify(caseFields));
+      save(caseStorageKey(), JSON.stringify(caseFields));
     });
     row.append(node('span', param + ' =', 'data-label'), input);
     body.append(row);
@@ -334,7 +359,7 @@ function invalidCase(caseIndex, fieldIndex, detail) {
   return new Error(message);
 }
 
-async function preparePersonalCases() {
+async function prepareVisibleCases() {
   const cases = caseFields.map((fields, i) => {
     if (preparedCases.has(fields)) return preparedCases.get(fields);
     const input = fields.map((text, j) => {
@@ -346,12 +371,14 @@ async function preparePersonalCases() {
       }
     });
     const key = JSON.stringify(input);
-    if (problem.examples.some(item => JSON.stringify(item.input) === key)) return null;
+    const known = exampleCases().find(item => JSON.stringify(item.input) === key)
+      ?? problem.examples.find(item => JSON.stringify(item.input) === key);
+    if (known) return known;
     const reason = inputError(problem, input);
     if (reason) throw invalidCase(i, Math.max(0, problem.params.findIndex(name => reason.startsWith(name + ' '))), reason);
     return {input, expected: undefined};
   });
-  const custom = cases.filter(item => item && item.expected === undefined);
+  const custom = cases.filter(item => item.expected === undefined);
   if (custom.length) {
     el('status').textContent = 'Checking custom cases…';
     const outcome = await judge({
@@ -368,20 +395,21 @@ async function preparePersonalCases() {
     }
   }
   cases.forEach((item, i) => preparedCases.set(caseFields[i], item));
-  return cases.flatMap((item, index) => item ? [{...item, label: 'Personal case ' + (index + 1)}] : []);
+  return cases;
 }
 
 function verdict(run) {
   if (run.error?.startsWith('Invalid testcase')) return 'Invalid Testcase';
   if (run.error?.includes('Time limit exceeded')) return 'Time Limit Exceeded';
+  if (run.results.some(item => ['SyntaxError', 'IndentationError', 'TabError'].includes(item.errorType))) return 'Syntax Error';
   if (run.error || run.results.some(item => item.error)) return 'Runtime Error';
-  if (run.results.length === run.total && run.results.every(item => item.passed)) return 'Accepted';
+  if (run.results.length === run.total && run.results.every(item => item.passed)) return run.mode === 'run' ? 'Passed' : 'Accepted';
   return 'Wrong Answer';
 }
 
 function renderResults(body) {
   if (!execution) {
-    body.append(node('p', busy ? 'Submitting your solution…' : 'Submit your solution to see results.', 'empty-state'));
+    body.append(node('p', busy ? 'Running testcases…' : 'Run or submit your solution to see results.', 'empty-state'));
     return;
   }
   const passed = execution.results.filter(result => result.passed).length;
@@ -390,7 +418,10 @@ function renderResults(body) {
   const heading = verdict(execution);
   summary.append(node('strong', heading), node('span', passed + ' / ' + execution.total + ' passed'));
   body.append(summary);
-  if (execution.error) body.append(node('pre', String(execution.error), 'traceback'));
+  const firstFailed = execution.results.findIndex(result => !result.passed);
+  if (execution.error && execution.results[firstFailed]?.error !== execution.error) {
+    body.append(node('pre', String(execution.error), 'traceback'));
+  }
   if (invalidInput && caseFields.includes(invalidInput.fields)) {
     const edit = node('button', 'Edit testcase', 'edit-case');
     edit.type = 'button';
@@ -402,16 +433,41 @@ function renderResults(body) {
     });
     body.append(edit);
   }
-  const firstFailed = execution.results.findIndex(result => !result.passed);
   execution.results.forEach((result, index) => {
     const row = node('details', undefined, 'result-case');
     row.open = index === firstFailed;
     const title = node('summary');
     const caseName = 'Case ' + (index + 1) + (result.label ? ' · ' + result.label : '');
-    title.append(node('span', caseName), node('span', result.passed ? 'Passed' : 'Failed', result.passed ? 'positive' : 'negative'));
+    const hasLine = Number.isInteger(result.errorLine) && result.errorLine > 0;
+    const caseStatus = result.passed ? 'Passed' : hasLine ? 'Failed · Line ' + result.errorLine : 'Failed';
+    title.append(node('span', caseName), node('span', caseStatus, result.passed ? 'positive' : 'negative'));
     row.append(title);
+    if (index === firstFailed && index > 0) {
+      const jump = node('button', 'First failure: ' + caseName, 'case-location');
+      jump.type = 'button';
+      jump.onclick = () => { row.open = true; title.focus(); title.scrollIntoView({block: 'nearest'}); };
+      summary.after(jump);
+    }
     function showDetails() {
       if (!row.open || row.childElementCount > 1) return;
+      if (result.error) {
+        row.append(node('pre', String(result.error), 'traceback'));
+        if (hasLine) {
+          const line = result.errorLine;
+          const jump = node('button', 'Go to line ' + line, 'case-location');
+          jump.type = 'button';
+          jump.onclick = () => {
+            if (editor.code() !== execution.code) {
+              const submittedLine = execution.code.split('\n')[line - 1] ?? '';
+              jump.replaceWith(dataRow('Submitted line ' + line + ' (draft has changed)', submittedLine));
+              return;
+            }
+            panes.select('code');
+            editor.focusLine(line);
+          };
+          row.append(jump);
+        }
+      }
       if (Number.isInteger(result.workSteps)) {
         row.append(dataRow('Python loop steps and calls', result.workSteps.toLocaleString() + ' / ' + result.workLimit.toLocaleString() + ' allowed'));
       }
@@ -424,9 +480,7 @@ function renderResults(body) {
       const expected = excerpt?.expected ?? display(result.expected, !compareText);
       const expectedRow = dataRow('Expected', expected);
       row.append(expectedRow);
-      if (result.error) {
-        row.append(node('pre', String(result.error), 'traceback'));
-      } else {
+      if (!result.error) {
         const returned = excerpt?.actual ?? result.actualPreview ?? display(result.actual, !compareText);
         const returnedRow = dataRow('Returned', returned);
         row.append(returnedRow);
@@ -460,31 +514,32 @@ function renderConsole() {
   else renderResults(body);
 }
 
-async function submitSolution() {
+async function execute(mode) {
+  const submitting = mode === 'submit';
   if (!editor) await editorLoading;
   if (busy || !editor || dashboardOpen) return;
   busy = true;
+  if (submitting) clock?.pause();
   const moveFocus = panes.compact.matches || document.activeElement.closest('.actions');
   panes.select('tests');
   if (moveFocus) resultsTab.focus();
-  el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = true;
+  el('run').disabled = el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = true;
   const code = editor.code();
   let cases = [];
   execution = null;
   invalidInput = null;
   activeTab = 'results';
   el('status').textContent = 'Starting Python…';
-  el('judge-announcement').textContent = 'Submitting your solution…';
+  el('judge-announcement').textContent = submitting ? 'Submitting your solution…' : 'Running your testcases…';
   renderConsole();
   try {
-    const personalCases = await preparePersonalCases();
-    cases = [...problem.examples, ...personalCases, ...problem.tests];
+    cases = submitting ? [...problem.examples, ...problem.tests] : await prepareVisibleCases();
     const outcome = await judge({
       code, problem, cases,
       onProgress: message => { el('status').textContent = message; },
     });
-    execution = {...outcome, results: outcome.results ?? [], total: cases.length};
-    if (!execution.error && execution.results.length === cases.length && execution.results.every(result => result.passed)) {
+    execution = {...outcome, code, mode, results: outcome.results ?? [], total: cases.length};
+    if (submitting && !execution.error && execution.results.length === cases.length && execution.results.every(result => result.passed)) {
       solved.add(problem.id);
       save('solved:' + problem.id, 'yes');
       renderProblem();
@@ -495,7 +550,7 @@ async function submitSolution() {
       ? {results: [], error: message, total: cases.length}
       : {results: [], error: 'Invalid testcase. ' + message, total: caseFields.length};
   } finally {
-    if (cases.length && execution) {
+    if (submitting && cases.length && execution) {
       const passed = execution.results.filter(result => result.passed).length;
       const accepted = !execution.error && passed === execution.total;
       const label = verdict(execution);
@@ -508,7 +563,7 @@ async function submitSolution() {
       if (page === 'submissions') renderProblem();
     }
     busy = false;
-    el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = false;
+    el('run').disabled = el('submit').disabled = el('next').disabled = el('prev').disabled = el('library').disabled = false;
     el('status').textContent = '';
     if (execution) {
       const passed = execution.results.filter(result => result.passed).length;
@@ -521,6 +576,7 @@ async function submitSolution() {
 function selectProblem(item) {
   if (busy || problem.id === item.id) return;
   problem = item;
+  clock?.selectProblem(item.id);
   caseFields = loadCaseFields();
   page = 'description';
   el('problem').scrollTop = 0;
@@ -550,6 +606,7 @@ function showWorkspace(show) {
 }
 function openLibrary() {
   if (busy) return;
+  clock?.pause();
   dashboardOpen = true;
   showWorkspace(false);
   document.title = 'Problem List · dheethcode';
@@ -567,6 +624,7 @@ function openLibrary() {
   showDashboard({problems, getHistory, getStatus: item => statuses.get(item.id), onSelect: id => {
     const selection = problems.find(item => item.id === id);
     if (!selection) return;
+    clock ??= initClock(el('practice-clock'), problem.id);
     showWorkspace(true);
     if (selection.id === problem.id) {
       page = 'description';
@@ -580,10 +638,6 @@ function openLibrary() {
     document.title = selection.title + ' · dheethcode';
     if (!editor) renderEditor();
     warmPython();
-    if (!clockInitialized) {
-      initClock(el('practice-clock'));
-      clockInitialized = true;
-    }
     editor?.measure();
     hideDashboard();
     dashboardOpen = false;
@@ -601,12 +655,13 @@ el('prev').addEventListener('click', () => selectProblem(problems[(problems.inde
 el('next').addEventListener('click', () => selectProblem(problems[(problems.indexOf(problem) + 1) % problems.length]));
 examplesTab.addEventListener('click', () => { activeTab = 'cases'; renderConsole(); });
 resultsTab.addEventListener('click', () => { activeTab = 'results'; renderConsole(); });
-el('submit').addEventListener('click', submitSolution);
+el('run').addEventListener('click', () => execute('run'));
+el('submit').addEventListener('click', () => execute('submit'));
 document.addEventListener('keydown', event => {
-  if ((event.ctrlKey || event.metaKey) && event.shiftKey && event.key === 'Enter' && !dashboardOpen) {
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !dashboardOpen) {
     event.preventDefault();
     event.stopPropagation();
-    if (!event.repeat) submitSolution();
+    if (!event.repeat) execute(event.shiftKey ? 'submit' : 'run');
   }
 }, {capture: true});
 

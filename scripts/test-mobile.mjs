@@ -41,9 +41,9 @@ for (const [engine, type] of Object.entries({chromium, webkit})) {
         assert.ok(bounds[0] <= width && bounds[0] === bounds[1], engine + ' library overflows at ' + width + ': ' + bounds);
       }
       await page.setViewportSize({width: 390, height: 844});
+      await page.getByRole('button', {name: 'Topics', exact: true}).tap();
       await page.getByRole('group', {name: 'Topics'}).getByRole('button', {name: 'Arrays', exact: true}).tap();
       await page.getByRole('searchbox').fill('Two Sum');
-      await page.getByRole('button', {name: 'Submit', exact: true}).tap();
       await audit(page);
       await page.getByRole('button', {name: /^1\. Two Sum\b/}).tap();
       await page.getByRole('tab', {name: 'Code', exact: true}).tap();
@@ -56,8 +56,9 @@ for (const [engine, type] of Object.entries({chromium, webkit})) {
       await audit(page);
       await page.reload();
       await page.getByRole('button', { name: /^1\. Two Sum\b/ }).and(page.locator('[aria-description="Solved"]')).waitFor();
+      await page.getByRole('button', {name: 'Status', exact: true}).tap();
       await page.getByRole('group', {name: 'Status'}).getByRole('button', {name: 'Solved', exact: true}).tap();
-      await page.getByRole('button', {name: 'Submit', exact: true}).tap();
+      await page.locator('.ldb-problem[aria-description="Todo"]').first().waitFor({state: 'detached'});
       assert.equal(await page.locator('.ldb-problem').count(), 1);
       assert.match(await page.locator('.ldb-problem').innerText(), /Two Sum/);
       assert.deepEqual(errors, []);

@@ -101,6 +101,12 @@ export function judge({ code, problem, cases, onProgress, signal, referenceOutpu
       resolve(error ? { results, error } : { results })
     }
 
+    function failCase(error) {
+      if (finished) return
+      if (currentCase) results.push({ ...currentCase, passed: false, actual: null, error, output: '' })
+      finish(error)
+    }
+
     function cancel() {
       finish('Run cancelled.')
     }
@@ -111,8 +117,8 @@ export function judge({ code, problem, cases, onProgress, signal, referenceOutpu
       if (finished) return
       warmPython()
       timer = setTimeout(() => finish('Python took too long to start the submission.'), loadTimeout)
-      worker.onerror = event => finish(event.message || 'The Python worker stopped unexpectedly.')
-      worker.onmessageerror = () => finish('Could not read the result from Python.')
+      worker.onerror = event => failCase(event.message || 'The Python worker stopped unexpectedly.')
+      worker.onmessageerror = () => failCase('Could not read the result from Python.')
       worker.onmessage = ({ data }) => {
         switch (data.type) {
           case 'start': {
@@ -123,14 +129,14 @@ export function judge({ code, problem, cases, onProgress, signal, referenceOutpu
             timer = setTimeout(() => {
               const seconds = limit / 1000
               const error = `Time limit exceeded (${seconds} second${seconds === 1 ? '' : 's'}).`
-              results.push({ ...currentCase, passed: false, actual: null, error, output: '' })
-              finish(error)
+              failCase(error)
             }, limit)
             break
           }
           case 'result':
             clearTimeout(timer)
             results.push({ ...currentCase, ...data.result })
+            currentCase = undefined
             if (data.result.reason === 'work-limit' || data.result.reason === 'input-read-limit') {
               finish(data.result.error)
             }
@@ -139,7 +145,7 @@ export function judge({ code, problem, cases, onProgress, signal, referenceOutpu
             finish()
             break
           case 'error':
-            finish(data.error)
+            failCase(data.error)
             break
         }
       }

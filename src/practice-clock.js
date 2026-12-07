@@ -1,21 +1,22 @@
 import './practice-clock.css';
 import { installPopupDismissal } from './popup-dismissal.js';
 
-const storageKey = 'practice-room:clock-v1';
+const legacyKey = 'practice-room:clock-v1';
+const keyFor = problemId => 'practice-room:clock-v2:' + problemId;
 const defaultDuration = 25 * 60_000;
 function emptyState() {
   return { mode: 'stopwatch', duration: defaultDuration, elapsed: 0, started: null };
 }
 
-function restore() {
+function readState(key) {
   try {
-    const state = JSON.parse(localStorage.getItem(storageKey));
+    const state = JSON.parse(localStorage.getItem(key));
     if (state && ['stopwatch', 'countdown'].includes(state.mode) &&
         Number.isInteger(state.duration) && state.duration >= 60000 && state.duration <= 999 * 60000 &&
         Number.isFinite(state.elapsed) && state.elapsed >= 0 &&
         (state.started === null || Number.isFinite(state.started))) return state;
   } catch { /* The clock also works without persistent storage. */ }
-  return emptyState();
+  return null;
 }
 
 function format(milliseconds, roundUp) {
@@ -25,8 +26,21 @@ function format(milliseconds, roundUp) {
   return (hours ? hours + ':' : '') + String(minutes).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0');
 }
 
-export function initClock(container) {
-  let state = restore();
+export function initClock(container, initialProblemId) {
+  let storageKey = keyFor(initialProblemId);
+  const unsaved = new Map();
+  let state = readState(storageKey);
+  if (!state) {
+    state = readState(legacyKey);
+    if (state) {
+      try {
+        localStorage.setItem(storageKey, JSON.stringify(state));
+        localStorage.removeItem(legacyKey);
+      } catch { unsaved.set(storageKey, state); }
+    } else {
+      state = emptyState();
+    }
+  }
   container.classList.add('practice-clock');
   container.innerHTML = `
     <button class="pc-trigger" type="button" aria-label="Practice timer" aria-expanded="false" aria-controls="practice-clock-panel" title="Practice timer">
@@ -49,7 +63,10 @@ export function initClock(container) {
   let interval;
 
   function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* Keep in-memory state. */ }
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(state));
+      unsaved.delete(storageKey);
+    } catch { unsaved.set(storageKey, state); }
   }
 
   function elapsed() {
@@ -84,6 +101,22 @@ export function initClock(container) {
   }
 
   function update() { save(); render(); }
+  function pause() {
+    if (state.started === null) return;
+    const amount = elapsed();
+    state.elapsed = state.mode === 'countdown' ? Math.min(amount, state.duration) : amount;
+    state.started = null;
+    update();
+  }
+  function selectProblem(problemId) {
+    const nextKey = keyFor(problemId);
+    if (nextKey === storageKey) return;
+    pause();
+    close(false);
+    storageKey = nextKey;
+    state = unsaved.get(storageKey) ?? readState(storageKey) ?? emptyState();
+    render();
+  }
   function close(returnFocus) {
     panel.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
@@ -108,22 +141,25 @@ export function initClock(container) {
     update();
   };
   toggle.onclick = () => {
-    if (state.started !== null) {
-      state.elapsed = elapsed();
-      state.started = null;
-    } else {
-      if (state.mode === 'countdown') {
-        if (!duration.disabled && !duration.reportValidity()) return;
-        if (state.elapsed >= state.duration) state.elapsed = 0;
-      }
-      state.started = Date.now();
+    if (state.started !== null) return pause();
+    if (state.mode === 'countdown') {
+      if (!duration.disabled && !duration.reportValidity()) return;
+      if (state.elapsed >= state.duration) state.elapsed = 0;
     }
+    state.started = Date.now();
     update();
   };
   reset.onclick = () => { state.elapsed = 0; state.started = null; update(); };
   installPopupDismissal(() => panel.hidden ? [] : [container], (_, returnFocus) => close(returnFocus));
   window.addEventListener('storage', event => {
-    if (event.key === storageKey || event.key === null) { state = restore(); render(); }
+    if (event.storageArea !== localStorage) return;
+    if (event.key === null) unsaved.clear();
+    else unsaved.delete(event.key);
+    if (event.key === storageKey || event.key === null) {
+      state = readState(storageKey) ?? emptyState();
+      render();
+    }
   });
   render();
+  return { selectProblem, pause };
 }

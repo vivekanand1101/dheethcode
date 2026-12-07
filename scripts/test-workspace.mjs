@@ -27,10 +27,70 @@ async function openProblem(viewport, touch) {
   return page;
 }
 
+test('Submit stays centered and toolbar controls remain separate at each layout breakpoint', async () => {
+  const page = await openProblem({width: 1440, height: 900}, false);
+  try {
+    for (const width of [1440, 1024, 851, 850, 768, 736, 735, 531, 390, 380, 360, 320]) {
+      await page.setViewportSize({width, height: 800});
+      if (width <= 850) await page.getByRole('tabpanel', {name: 'Problem'}).waitFor();
+      const controls = await page.locator('.topbar button:visible, .topbar .progress:visible').evaluateAll(nodes =>
+        nodes.map(el => ({name: el.id || el.className, ...el.getBoundingClientRect().toJSON()})));
+      const submit = controls.find(el => el.name === 'submit');
+      const run = controls.find(el => el.name === 'run');
+      assert.equal(submit.left - run.right, 8, 'Run before Submit at ' + width);
+      assert.equal(run.top, submit.top, 'Run and Submit share a row at ' + width);
+      assert.ok(Math.abs(submit.x + submit.width / 2 - width / 2) <= 1, 'Submit center at ' + width);
+      for (const [index, control] of controls.entries()) {
+        assert.ok(control.left >= 0 && control.right <= width, control.name + ' fits at ' + width);
+        for (const other of controls.slice(index + 1)) {
+          const overlap = control.left < other.right && other.left < control.right
+            && control.top < other.bottom && other.top < control.bottom;
+          assert.ok(!overlap, control.name + ' overlaps ' + other.name + ' at ' + width);
+        }
+      }
+    }
+    await page.locator('#run').focus();
+    await page.keyboard.press('Tab');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'submit');
+  } finally { await page.close(); }
+});
+
+test('submission errors navigate to the failing code line and preserve a changed draft', async () => {
+  const page = await openProblem({width: 390, height: 844}, true);
+  const codeTab = page.getByRole('tab', {name: 'Code', exact: true});
+  const testsTab = page.getByRole('tab', {name: 'Tests', exact: true});
+  const editor = page.getByRole('textbox', {name: 'Python solution'});
+  try {
+    await codeTab.click();
+    for (const {verdict, code, line} of [
+      {verdict: 'Syntax Error', code: '\nclass Solution(:', line: 2},
+      {verdict: 'Runtime Error', code: 'class Solution:\n    def twoSum(self, nums, target):\n        def pick():\n            return 1 // 0\n        return pick()', line: 4},
+    ]) {
+      await editor.fill(code);
+      await page.getByRole('button', {name: 'Submit', exact: true}).click();
+      await page.locator('.summary').getByText(verdict, {exact: true}).waitFor();
+      await page.getByRole('button', {name: 'Go to line ' + line, exact: true}).click();
+      assert.equal(await codeTab.getAttribute('aria-selected'), 'true');
+      assert.ok(await editor.evaluate(el => document.activeElement === el));
+      assert.equal(await page.locator('#cursor').innerText(), 'Ln ' + line + ', Col 1');
+    }
+
+    await editor.fill('# revised draft');
+    const revised = await editor.innerText();
+    await testsTab.click();
+    await page.getByRole('button', {name: 'Go to line 4', exact: true}).click();
+    const submitted = page.locator('.data-row').filter({hasText: 'Submitted line 4'});
+    assert.equal((await submitted.locator('pre').textContent()).trim(), 'return 1 // 0');
+    assert.equal(await testsTab.getAttribute('aria-selected'), 'true');
+    await codeTab.click();
+    assert.equal(await editor.innerText(), revised);
+  } finally { await page.close(); }
+});
+
 test('phone, landscape and zoom-equivalent widths keep all three workspace panes usable', async () => {
   const page = await openProblem({width: 390, height: 844}, true);
   try {
-    assert.equal(await page.getByRole('button', {name: 'Run', exact: true}).count(), 0);
+    assert.ok(await page.getByRole('button', {name: 'Run', exact: true}).isVisible());
     for (const [width, height] of [[320, 568], [390, 844], [768, 1024], [932, 430], [320, 225]]) {
       await page.setViewportSize({width, height});
       for (const name of ['Problem', 'Code', 'Tests']) {
@@ -41,7 +101,7 @@ test('phone, landscape and zoom-equivalent widths keep all three workspace panes
         assert.equal(await page.getByRole('tabpanel').count(), 1);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, width + 'px ' + name);
       }
-      for (const id of ['library','prev','next','submit']) {
+      for (const id of ['library','prev','next','submit','run']) {
         const box = await page.locator('#' + id).boundingBox();
         assert.ok(box.width >= 44 && box.height >= 44 && box.x >= 0 && box.x + box.width <= width, id + ' at ' + width);
       }
@@ -52,6 +112,51 @@ test('phone, landscape and zoom-equivalent widths keep all three workspace panes
       await page.keyboard.press('Escape');
       assert.equal(await clock.evaluate(button => button === document.activeElement), true);
     }
+  } finally { await page.close(); }
+});
+
+test('the legacy clock follows its saved problem and each problem keeps its own paused time', async () => {
+  const page = await browser.newPage();
+  const start = Date.UTC(2026, 11, 7, 10);
+  const at = seconds => page.clock.setFixedTime(new Date(start + seconds * 1000));
+  const timer = page.locator('.pc-trigger span');
+  const twoSum = page.getByRole('button', {name: /^1\. Two Sum\b/});
+  const brackets = page.getByRole('button', {name: /^20\. Valid Parentheses\b/});
+  try {
+    await page.goto(origin);
+    await page.evaluate(start => {
+      localStorage.setItem('practice-room:active', 'two-sum');
+      localStorage.setItem('practice-room:clock-v1', JSON.stringify({
+        mode: 'countdown', duration: 120000, elapsed: 5000, started: start,
+      }));
+    }, start);
+    await page.reload();
+    await at(10);
+    await brackets.click();
+    assert.equal(await timer.innerText(), '00:00');
+    assert.equal(await page.evaluate(() => localStorage.getItem('practice-room:clock-v1')), null);
+    await page.locator('.pc-trigger').click();
+    await page.getByRole('button', {name:'Start', exact:true}).click();
+    await at(17);
+    await page.locator('#library').click();
+    await at(55);
+    await twoSum.click();
+    assert.equal(await timer.innerText(), '01:45');
+    await page.locator('.pc-trigger').click();
+    await page.getByRole('button', {name:'Resume', exact:true}).click();
+    await at(59);
+    await page.locator('#submit').click();
+    assert.equal(await timer.innerText(), '01:41');
+    await page.waitForFunction(() => !document.querySelector('#library').disabled);
+    await at(100);
+    await page.reload();
+    await twoSum.click();
+    assert.equal(await timer.innerText(), '01:41');
+    await page.locator('.pc-trigger').click();
+    assert.ok(await page.getByRole('button', {name:'Resume', exact:true}).isVisible());
+    await page.locator('#library').click();
+    await brackets.click();
+    assert.equal(await timer.innerText(), '00:07');
   } finally { await page.close(); }
 });
 
@@ -90,7 +195,7 @@ test('compact workspace supports keyboard navigation, editor escape and testcase
     await page.getByRole('tab', {name:'Tests', exact:true}).click();
     await page.getByRole('button', {name:'Add testcase'}).click();
     await page.locator('textarea[name=target]').fill('xyz');
-    await page.getByRole('button', {name:'Submit', exact:true}).click();
+    await page.getByRole('button', {name:'Run', exact:true}).click();
     await page.getByText('Invalid Testcase', {exact:true}).waitFor();
     await page.getByRole('button', {name:'Edit testcase'}).click();
     assert.equal(await page.evaluate(() => document.activeElement.name), 'target');
@@ -98,13 +203,17 @@ test('compact workspace supports keyboard navigation, editor escape and testcase
     assert.equal(await invalid.getAttribute('aria-invalid'), 'true');
     await invalid.fill('9');
     assert.equal(await invalid.getAttribute('aria-invalid'), null);
-    await page.getByRole('button', {name:'Remove',exact:true}).click();
+    await page.getByRole('button', {name:'Remove Case 4',exact:true}).click();
     assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-pressed')), 'true');
 
     await page.getByRole('tab', {name:'Code',exact:true}).click();
     await code.focus();
     await page.keyboard.press('Control+Enter');
-    assert.equal(await page.getByRole('tab', {name:'Code',exact:true}).getAttribute('aria-selected'), 'true');
+    await page.getByRole('tabpanel', {name:'Tests',exact:true}).waitFor();
+    await page.locator('#run:enabled').waitFor();
+    await page.locator('.summary').waitFor();
+    await page.getByRole('tab', {name:'Code',exact:true}).click();
+    await code.focus();
     await page.keyboard.press('Control+Shift+Enter');
     await page.getByRole('tabpanel', {name:'Tests',exact:true}).waitFor();
     await page.locator('.summary').waitFor();

@@ -69,14 +69,13 @@ test('the dashboard opens directly to the problem list', async () => {
   }
 });
 
-test('visiting Profile and returning preserves the applied filters and draft search', async () => {
+test('visiting Profile and returning preserves the selected topic and live search', async () => {
   await openDashboard();
   const topics = page.getByRole('group', {name: 'Topics'});
+  await page.getByRole('button', {name: 'Topics', exact: true}).click();
   await topics.getByRole('button', {name: 'Stacks', exact: true}).click();
   const search = page.getByRole('searchbox');
   await search.fill('Daily Temperatures');
-  await search.press('Enter');
-  await search.fill('unfinished query');
 
   const nav = page.getByRole('navigation');
   await nav.getByRole('button', {name: 'Profile', exact: true}).click();
@@ -89,8 +88,8 @@ test('visiting Profile and returning preserves the applied filters and draft sea
   await nav.getByRole('button', {name: 'Problems', exact: true}).click();
   await page.getByRole('heading', {name: 'Problem List', exact: true}).waitFor();
   assert.ok(await page.getByRole('button', {name: 'Remove Stacks', exact: true}).isVisible());
-  assert.ok(await page.getByRole('button', {name: 'Remove Daily Temperatures', exact: true}).isVisible());
-  assert.equal(await search.inputValue(), 'unfinished query');
+  assert.equal(await page.locator('.filter-token').count(), 1);
+  assert.equal(await search.inputValue(), 'Daily Temperatures');
   const rows = page.locator('.ldb-problem');
   assert.equal(await rows.count(), 1);
   assert.match(await rows.innerText(), /Daily Temperatures/);
@@ -158,31 +157,35 @@ test('topic and difficulty selections combine with a title or problem number', a
   const topics = page.getByRole('group', {name: 'Topics'});
   const difficulty = page.getByRole('group', {name: 'Difficulty'});
   const search = page.getByRole('searchbox', {name: 'Search problems'});
-  const submit = page.getByRole('button', {name: 'Submit', exact: true});
+  assert.equal(await page.getByRole('button', {name: 'Submit', exact: true}).count(), 0);
+  await page.getByRole('button', {name: 'Topics', exact: true}).click();
   for (const name of ['Stacks', 'Arrays']) await topics.getByRole('button', {name, exact: true}).click();
+  await page.getByRole('button', {name: 'Difficulty', exact: true}).click();
   for (const name of ['Easy', 'Medium']) await difficulty.getByRole('button', {name, exact: true}).click();
-  assert.equal(await rows.count(), problems.length);
-  await submit.click();
   const expected = problems.filter(p => ['Stacks', 'Arrays'].includes(p.category) && ['Easy', 'Medium'].includes(p.difficulty));
   assert.deepEqual(await rows.locator('b').allTextContents(), expected.map(p => p.number + '. ' + p.title));
 
   await page.getByRole('button', {name: 'Remove Arrays', exact: true}).click();
-  await submit.click();
-  assert.equal(await rows.count(), expected.filter(p => p.category === 'Stacks').length);
+  const stacks = expected.filter(p => p.category === 'Stacks');
+  assert.equal(await rows.count(), stacks.length);
   await search.fill('  daily TEMPERAtures  ');
-  await search.press('Enter');
   assert.equal(await rows.count(), 1);
   assert.match(await rows.innerText(), /Daily Temperatures/);
-  assert.ok(await page.getByRole('button', {name: /^Remove daily temperatures$/i}).isVisible());
+  await search.press('Enter');
+  assert.equal(await search.inputValue(), '  daily TEMPERAtures  ');
+  assert.deepEqual(await page.locator('.filter-token').allTextContents(), ['Stacks', 'Easy', 'Medium']);
   await search.fill('704');
-  await submit.click();
   assert.equal(await rows.count(), 0);
   await page.getByText('No matching problems.', {exact: true}).waitFor();
+  await search.fill('');
+  assert.equal(await rows.count(), stacks.length);
   await page.getByRole('button', {name: 'Clear filters'}).click();
   assert.equal(await rows.count(), problems.length);
   await search.fill('704');
-  await submit.click();
   assert.match(await rows.innerText(), /Binary Search/);
+  assert.equal(await page.locator('.filter-token').count(), 0);
+  await search.press('Backspace');
+  assert.ok(await rows.count() > 1);
 });
 
 test('saved problem statuses survive reload and support multiple selections', async () => {
@@ -194,17 +197,17 @@ test('saved problem statuses survive reload and support multiple selections', as
   await page.reload();
   const rows = page.locator('.ldb-problem');
   const status = page.getByRole('group', {name: 'Status'});
+  await page.getByRole('button', {name: 'Status', exact: true}).click();
   await status.getByRole('button', {name: 'Solved', exact: true}).click();
   await status.getByRole('button', {name: 'Attempted', exact: true}).click();
-  await page.getByRole('button', {name: 'Submit', exact: true}).click();
   assert.equal(await rows.count(), 2);
   const solved = rows.filter({hasText: 'Two Sum'});
   assert.equal(await solved.getAttribute('aria-description'), 'Solved');
   const attempted = rows.filter({hasText: 'Valid Parentheses'});
   assert.equal(await attempted.getAttribute('aria-description'), 'Attempted');
   await page.getByRole('button', {name: 'Clear filters'}).click();
+  await page.getByRole('button', {name: 'Status', exact: true}).click();
   await status.getByRole('button', {name: 'Todo', exact: true}).click();
-  await page.getByRole('button', {name: 'Submit', exact: true}).click();
   assert.equal(await rows.count(), problems.length - 2);
   assert.equal(await rows.filter({hasText: '704. Binary Search'}).getAttribute('aria-description'), 'Todo');
 });

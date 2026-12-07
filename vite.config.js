@@ -1,9 +1,17 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ mode, command }) => {
   const standalone = mode === 'standalone';
+  const localStatements = fileURLToPath(new URL('./.local/statements', import.meta.url));
+  const sharedStatements = path.join(homedir(), '.dheethcode', 'statements');
+  const statements = existsSync(localStatements) ? localStatements : sharedStatements;
+  if (command === 'build' && !standalone && !existsSync(statements)) {
+    console.warn('No saved question bank found. This build will display the shorter practice descriptions.');
+  }
   const worker = fileURLToPath(new URL('./src/python.worker.js', import.meta.url));
   const referenceLicense = readFileSync(new URL('./src/bank/reference-LICENSE.txt', import.meta.url), 'utf8');
   return {
@@ -18,7 +26,10 @@ export default defineConfig(({ mode }) => {
       },
     }],
     resolve: {
-      alias: { '@python-worker': worker + (standalone ? '?worker&inline' : '?worker') },
+      alias: {
+        '@python-worker': worker + (standalone ? '?worker&inline' : '?worker'),
+        '@saved-statements': statements,
+      },
     },
     worker: { format: 'iife' },
     build: standalone ? {

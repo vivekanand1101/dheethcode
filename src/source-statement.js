@@ -1,8 +1,9 @@
 // Each saved statement is a separate local chunk. The dashboard never loads the diagrams.
-const files = import.meta.glob('/.local/statements/*.json', {import: 'default'});
+const files = import.meta.glob('@saved-statements/*.json', {import: 'default'});
+const statements = new Map(Object.entries(files).map(([file, load]) => [file.split('/').pop(), load]));
 
 export function loadSavedStatement(number) {
-  return files['/.local/statements/' + number + '.json']?.();
+  return statements.get(number + '.json')?.();
 }
 
 const tags = new Set((

@@ -57,7 +57,6 @@ async function choose(problem) {
 
 async function searchProblems(query) {
   await page.getByRole('searchbox').fill(query);
-  await page.getByRole('button', { name: 'Submit', exact: true }).click();
 }
 
 async function enter(source) {
@@ -119,13 +118,13 @@ try {
   const fields = page.locator('.case-field textarea');
   await fields.nth(0).fill('[-5, 0, 5, 5]');
   await fields.nth(1).fill('0');
-  await page.getByRole('button', { name: 'Submit', exact: true }).click();
+  await page.getByRole('button', { name: 'Run', exact: true }).click();
   await page.getByText('Invalid Testcase', { exact: true }).waitFor();
   await linger(1200);
   await page.locator('#cases-tab').click();
   await fields.nth(0).fill('[-5, 0, 5, 9]');
   await linger(900);
-  await submit(sum.examples.length + sum.tests.length + 1, true);
+  await submit(sum.examples.length + sum.tests.length, true);
   await page.locator('[data-page="submissions"]').click();
   assert.equal(await page.locator('.submission-entry').count(), 2);
   await linger(1500);
@@ -146,13 +145,14 @@ try {
   await assert.rejects(lstat(defaultProfile), { code: 'ENOENT' });
   await rename(customProfile, defaultProfile);
   await launch();
+  await page.getByRole('button', {name: 'Status', exact: true}).click();
   await page.getByRole('group', {name: 'Status'}).getByRole('button', {name: 'Solved', exact: true}).click();
-  await page.getByRole('button', {name: 'Submit', exact: true}).click();
+  await page.keyboard.press('Escape');
   assert.equal(await page.locator('.ldb-problem').count(), 2);
   await linger(1800);
   await choose(sum);
   await page.locator('#practice-clock .pc-trigger').click();
-  assert.equal(await page.getByRole('button', { name: 'Pause', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('button', { name: 'Resume', exact: true }).count(), 1);
   await page.getByRole('button', { name: 'Reset', exact: true }).click();
   assert.equal(await page.getByRole('timer').innerText(), '10:00');
   await page.locator('#practice-clock .pc-trigger').click();

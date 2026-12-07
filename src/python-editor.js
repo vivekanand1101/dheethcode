@@ -110,6 +110,11 @@ export function createEditor({read, save}) {
   return {
     setProblem,
     code: () => editor.state.doc.toString(),
+    focusLine(number) {
+      const line = editor.state.doc.line(Math.min(number, editor.state.doc.lines));
+      editor.dispatch({selection: {anchor: line.from}, effects: EditorView.scrollIntoView(line.from, {y: 'center'})});
+      editor.focus();
+    },
     measure: () => editor.requestMeasure(),
   };
 }

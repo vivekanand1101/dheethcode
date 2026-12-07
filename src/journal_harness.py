@@ -349,9 +349,35 @@ def _failed_output(result, value, expected):
             result["comparisonWindow"] = window
 
 
+def submission_error(exc, source):
+    # The submitted file exists only in memory. Read frame text from the code that ran.
+    lines = StringIO(source, newline=None).readlines()
+    frames = []
+    for frame, lineno in traceback.walk_tb(exc.__traceback__):
+        code = frame.f_code
+        if code.co_filename == "solution.py":
+            line = lines[lineno - 1] if 1 <= lineno <= len(lines) else ""
+            frames.append(traceback.FrameSummary("solution.py", lineno, code.co_name, line=line))
+    diagnostic = traceback.TracebackException.from_exception(exc, lookup_lines=False)
+    message = diagnostic.msg if isinstance(exc, SyntaxError) and isinstance(diagnostic.msg, str) else str(diagnostic)
+    detail = "".join(diagnostic.format_exception_only()).strip()
+    stack = "".join(traceback.format_list(frames))
+    # Keep the innermost call and the exception when a deep stack exceeds the display limit.
+    if len(stack) > 4096:
+        stack = "…\n" + stack[-4096:]
+    result = {"errorType": type(exc).__name__, "errorMessage": message[:4096],
+              "error": (stack + detail[:4096]).strip()}
+    if isinstance(exc, SyntaxError) and exc.filename == "solution.py" and exc.lineno:
+        result["errorLine"] = exc.lineno
+    elif frames:
+        result["errorLine"] = frames[-1].lineno
+    return result
+
+
 def grade_case(source, number, method, checker, case, reference_output=False):
     capture = Output()
     result = {"passed": False, "actual": None, "error": None}
+    exception_details = None
     measured = None
     work = None
     try:
@@ -409,10 +435,8 @@ def grade_case(source, number, method, checker, case, reference_output=False):
             except (TypeError, ValueError, OverflowError, RecursionError):
                 result["actualPreview"] = reprlib.repr(value)
     except BaseException as exc:
-        frames = [f for f in traceback.extract_tb(exc.__traceback__) if f.filename == "solution.py"]
-        result["error"] = "".join(
-            traceback.format_list(frames) + traceback.format_exception_only(type(exc), exc)
-        ).strip()[:4096]
+        exception_details = submission_error(exc, source)
+        result["passed"] = False
     if measured is not None:
         result.update(inputReads=measured.reads, inputReadLimit=measured.limit)
         if measured.reads > measured.limit:
@@ -427,6 +451,8 @@ def grade_case(source, number, method, checker, case, reference_output=False):
             result.update(passed=False, actual=None, reason="work-limit",
                           error=f"Time limit exceeded (Python work budget). Used {work.steps:,} "
                                 f"loop steps and calls with a limit of {work.limit:,}.")
+    if exception_details is not None and "reason" not in result:
+        result.update(exception_details)
     result["output"] = capture.getvalue()
     return result
 

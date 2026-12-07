@@ -3,6 +3,7 @@ import { after, before, test } from 'node:test';
 import { chromium } from 'playwright-core';
 import { createServer } from 'vite';
 import { problems } from '../src/problems.js';
+import { complexityFor } from '../src/bank/complexity.js';
 import standard from './work-alternatives.mjs';
 import extra from './work-alternatives-extra.mjs';
 import { complexitySubmissions } from './complexity-submissions.mjs';
@@ -306,7 +307,21 @@ test('problem navigation offers the description and personal submissions and pre
     const tabs = workspace.locator('.problem-tabs');
     assert.deepEqual(await tabs.getByRole('button').allTextContents(), ['Description', 'Submissions']);
     const body = workspace.locator('#problem');
-    assert.deepEqual(await body.locator('details > summary').allTextContents(), ['Topics', 'Hint', 'Approach and analysis']);
+    assert.deepEqual(await body.locator('.tags summary').allTextContents(), ['Topics', 'Hint']);
+    assert.equal(await body.getByText('Local judge limits', {exact: true}).count(), 0);
+    const {time, approach} = complexityFor(704);
+    for (const [label, answer] of [['Time complexity', time], ['Approach and analysis', approach]]) {
+      const section = body.locator('.problem-spoiler').filter({hasText: label});
+      const summary = section.locator('summary');
+      assert.equal(await summary.textContent(), label);
+      assert.equal(await section.locator('.spoiler-answer').count(), 0);
+      await summary.press('Enter');
+      const paragraph = section.getByText(answer, {exact: true});
+      await paragraph.waitFor();
+      assert.ok((await section.ariaSnapshot()).includes(answer));
+      await summary.click();
+      await paragraph.waitFor({state: 'detached'});
+    }
     assert.match(await workspace.content(), /MIT License[\s\S]*Copyright \(c\) 2022 Peng-Yu Chen/);
     assert.ok(!(await body.textContent()).includes(binarySearch.solution.trim()));
     await tabs.getByRole('button', { name: 'Submissions' }).click();
@@ -357,7 +372,100 @@ test('TimeMap shows each missing substring at its position in the failing exampl
   }
 });
 
-test('Submit includes a 100,000-element personal case and rejects its near-end mismatch', async () => {
+test('Run checks visible testcases while only Submit grades the full suite and records progress', async () => {
+  const workspace = await browser.newPage();
+  try {
+    await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+    await workspace.getByRole('button', {name: /^1\. Two Sum\b/}).click();
+    await workspace.getByRole('textbox', {name: 'Python solution'}).fill(twoSum.solution);
+    const nums = workspace.locator('textarea[name=nums]');
+    const target = workspace.locator('textarea[name=target]');
+    await nums.fill('[1, 4, 6]');
+    await target.fill('7');
+    await workspace.getByRole('button', {name: 'Add testcase'}).click();
+    await nums.fill('[2, 5, 8]');
+    await target.fill('13');
+
+    const timer = workspace.getByRole('button', {name: /Practice timer/});
+    await timer.click();
+    await workspace.getByRole('button', {name: 'Start', exact: true}).click();
+    await workspace.getByRole('button', {name: 'Run', exact: true}).click();
+    await workspace.locator('.summary').getByText('4 / 4 passed', {exact: true}).waitFor();
+    const results = workspace.locator('.result-case');
+    const inputs = [
+      'nums = [1, 4, 6]\ntarget = 7',
+      'nums = [3, 2, 4]\ntarget = 6',
+      'nums = [3, 3]\ntarget = 6',
+      'nums = [2, 5, 8]\ntarget = 13',
+    ];
+    assert.equal(await results.count(), inputs.length);
+    for (const [i, input] of inputs.entries()) {
+      const row = results.nth(i);
+      await row.locator('summary').click();
+      await row.getByText(input, {exact: true}).waitFor();
+    }
+    await timer.click();
+    assert.ok(await workspace.getByRole('button', {name: 'Pause', exact: true}).isVisible());
+    await workspace.getByRole('button', {name: 'Submissions', exact: true}).click();
+    assert.equal(await workspace.locator('.submission-entry').count(), 0);
+    assert.equal(await workspace.locator('#progress-label').innerText(), '0 / ' + problems.length + ' solved');
+
+    await workspace.getByRole('button', {name: 'Submit', exact: true}).click();
+    const total = twoSum.examples.length + twoSum.tests.length;
+    await workspace.locator('.summary').getByText(total + ' / ' + total + ' passed', {exact: true}).waitFor();
+    assert.equal(await results.count(), total);
+    assert.equal(await workspace.locator('.submission-entry').count(), 1);
+    assert.equal(await workspace.locator('.submission-entry strong').innerText(), 'Accepted');
+    assert.equal(await workspace.locator('#progress-label').innerText(), '1 / ' + problems.length + ' solved');
+    await timer.click();
+    assert.ok(await workspace.getByRole('button', {name: 'Resume', exact: true}).isVisible());
+  } finally { await workspace.close(); }
+});
+
+test('removing original examples persists for Run while Submit still grades them', async () => {
+  const workspace = await browser.newPage();
+  try {
+    await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+    const problem = workspace.getByRole('button', {name: /^1\. Two Sum\b/});
+    await problem.click();
+    const removeButtons = workspace.getByRole('button', {name: /^Remove Case \d+$/});
+    const caseButton = number => workspace.getByRole('button', {name: 'Case ' + number, exact: true});
+    const nums = workspace.locator('textarea[name=nums]');
+    assert.equal(await removeButtons.count(), 3);
+    await workspace.getByRole('button', {name: 'Remove Case 2', exact: true}).click();
+    assert.equal(await caseButton(1).getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(JSON.parse(await nums.inputValue()), [2, 7, 11, 15]);
+    await caseButton(2).click();
+    await workspace.getByRole('button', {name: 'Remove Case 1', exact: true}).click();
+    assert.equal(await caseButton(1).getAttribute('aria-pressed'), 'true');
+    assert.deepEqual(JSON.parse(await nums.inputValue()), [3, 3]);
+    assert.equal(await workspace.locator('.case-chip').count(), 1);
+    assert.equal(await removeButtons.count(), 0);
+
+    await workspace.reload();
+    await problem.click();
+    assert.equal(await workspace.locator('.case-chip').count(), 1);
+    assert.deepEqual(JSON.parse(await workspace.locator('textarea[name=nums]').inputValue()), [3, 3]);
+    assert.equal(await workspace.locator('textarea[name=target]').inputValue(), '6');
+    await workspace.getByRole('textbox', {name: 'Python solution'}).fill(
+      'class Solution:\n    def twoSum(self, nums, target):\n        return [0, 1]'
+    );
+    await workspace.getByRole('button', {name: 'Run', exact: true}).click();
+    const summary = workspace.locator('.summary');
+    await summary.getByText('1 / 1 passed', {exact: true}).waitFor();
+    const results = workspace.locator('.result-case');
+    assert.equal(await results.count(), 1);
+    await results.locator('summary').click();
+    assert.equal(await caseOutput(workspace, 'Input').textContent(), 'nums = [3, 3]\ntarget = 6');
+
+    await workspace.getByRole('button', {name: 'Submit', exact: true}).click();
+    await summary.getByText('Wrong Answer', {exact: true}).waitFor();
+    assert.equal(await results.count(), twoSum.examples.length + twoSum.tests.length);
+    assert.equal(await caseOutput(workspace, 'Input').textContent(), 'nums = [3, 2, 4]\ntarget = 6');
+  } finally { await workspace.close(); }
+});
+
+test('Run checks a 100,000-element custom case while Submit ignores custom inputs, including invalid ones', async () => {
   const workspace = await browser.newPage();
   try {
     await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
@@ -379,10 +487,10 @@ test('Submit includes a 100,000-element personal case and rejects its near-end m
     const days = Array(100_000).fill(45);
     days[days.length - 1] = 70;
     await workspace.locator('.case-field textarea').fill(JSON.stringify(days));
-    await workspace.locator('#submit').click();
+    await workspace.locator('#run').click();
     const summary = workspace.locator('.summary');
     await summary.waitFor();
-    assert.equal(await summary.locator('strong').innerText(), 'Accepted');
+    assert.equal(await summary.locator('strong').innerText(), 'Passed');
 
     assert.equal(await workspace.evaluate(() => window.referenceRuns), 1);
     const incorrect = temperatures.solution + `
@@ -395,7 +503,7 @@ class Solution(Solution):
     await editor.click();
     await workspace.keyboard.press('ControlOrMeta+a');
     await workspace.keyboard.insertText(incorrect);
-    await workspace.locator('#submit').click();
+    await workspace.locator('#run').click();
     await summary.waitFor();
     assert.equal(await summary.locator('strong').innerText(), 'Wrong Answer');
     assert.deepEqual(await caseOutput(workspace, 'Expected').locator('mark').allTextContents(), ['1']);
@@ -407,16 +515,28 @@ class Solution(Solution):
     assert.ok(full.length > 100_000 && full.endsWith(', 2, 0, 0]'));
     await workspace.getByRole('button', {name: 'Show less'}).click();
     assert.equal(await returned.textContent(), excerpt);
-    const count = temperatures.examples.length + temperatures.tests.length;
-    assert.match(await summary.innerText(), new RegExp(`${count} / ${count + 1} passed`));
+    const examples = (temperatures.publishedExamples ?? temperatures.examples).length;
+    assert.match(await summary.innerText(), new RegExp(`${examples} / ${examples + 1} passed`));
 
     assert.equal(await workspace.evaluate(() => window.referenceRuns), 1, 'Editing source must reuse the testcase answer');
     await workspace.locator('#cases-tab').click();
     await workspace.locator('.case-field textarea').fill('[40,41,40]');
-    await workspace.locator('#submit').click();
+    await workspace.locator('#run').click();
     await summary.waitFor();
-    assert.equal(await summary.locator('strong').innerText(), 'Accepted');
+    assert.equal(await summary.locator('strong').innerText(), 'Passed');
     assert.equal(await workspace.evaluate(() => window.referenceRuns), 2, 'Editing testcase input must recompute its answer');
+
+    await workspace.locator('#cases-tab').click();
+    await workspace.locator('.case-field textarea').fill('[broken');
+    await workspace.locator('#run').click();
+    await summary.getByText('Invalid Testcase', {exact: true}).waitFor();
+    await workspace.locator('#submit').click();
+    const total = temperatures.examples.length + temperatures.tests.length;
+    await summary.getByText(total + ' / ' + total + ' passed', {exact: true}).waitFor();
+    assert.equal(await summary.locator('strong').innerText(), 'Accepted');
+    assert.equal(await workspace.evaluate(() => window.referenceRuns), 2);
+    await workspace.locator('#cases-tab').click();
+    assert.equal(await workspace.locator('.case-field textarea').inputValue(), '[broken');
   } finally {
     await workspace.close();
   }
@@ -439,11 +559,35 @@ test('a boolean answer cannot be replaced by its integer equivalent', async () =
   assert.equal(results[0].actual, 1);
 });
 
-test('syntax errors identify the submission file', async () => {
-  const { results } = await run(twoSum, 'class Solution(:');
+test('syntax errors identify the submitted source line', async () => {
+  const { results } = await run(twoSum, '\nclass Solution(:');
   assert.equal(results[0].passed, false);
-  assert.match(results[0].error, /SyntaxError/);
-  assert.match(results[0].error, /solution.py/);
+  assert.equal(results[0].errorType, 'SyntaxError');
+  assert.equal(results[0].errorMessage, 'invalid syntax');
+  assert.equal(results[0].errorLine, 2);
+  assert.match(results[0].error, /solution\.py", line 2/);
+});
+
+test('runtime errors identify the innermost submitted line and the triggering case', async () => {
+  const code = `class Solution:
+    def isValid(self, s):
+        def first(text):
+            return text[0]
+        return first(s) == '('`;
+  const { results } = await run(brackets, code, [
+    {input: ['()'], expected: true, label: 'Nonempty'},
+    {input: [''], expected: false, label: 'Empty'},
+    {input: [')'], expected: true, label: 'Wrong answer'},
+  ]);
+  assert.equal(results[0].passed, true);
+  assert.equal(results[1].label, 'Empty');
+  assert.equal(results[1].errorType, 'IndexError');
+  assert.equal(results[1].errorMessage, 'string index out of range');
+  assert.equal(results[1].errorLine, 4);
+  assert.match(results[1].error, /line 4, in first\n\s+return text\[0\]/);
+  assert.equal(results[2].passed, false);
+  assert.equal(results[2].error, null);
+  assert.equal(results[2].errorLine, undefined);
 });
 
 test('a timeout terminates an infinite loop and another submission can run', async () => {

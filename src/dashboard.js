@@ -43,13 +43,17 @@ export function showDashboard({ problems, getStatus, getHistory, onSelect }) {
       </nav>
     </div></header>
     <main class="ldb-width ldb-listing">
-      <h1>Problem List</h1>
-      <div class="ldb-filter-container"></div>
-      <section id="dashboard-list" tabindex="-1" aria-label="Matching problems">
-        <span class="ldb-sr" role="status"></span>
-        <div class="ldb-row ldb-row-head" aria-hidden="true"><span>Status</span><span>Title</span><span>Topic</span><span>Difficulty</span></div>
-        <div class="ldb-results"></div>
-      </section>
+      <div class="ldb-list-heading">
+        <h1>Problem List</h1>
+        <span class="ldb-result-count" role="status"></span>
+      </div>
+      <div class="ldb-list-panel">
+        <div class="ldb-filter-container"></div>
+        <section id="dashboard-list" tabindex="-1" aria-label="Matching problems">
+          <div class="ldb-row ldb-row-head" aria-hidden="true"><span>Status</span><span>Title</span><span>Topic</span><span>Difficulty</span></div>
+          <div class="ldb-results"></div>
+        </section>
+      </div>
     </main>
     <main class="ldb-width" id="dashboard-profile" tabindex="-1" hidden></main>`;
   inertSiblings = [...document.body.children].filter(el => el instanceof HTMLElement && !el.inert && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
@@ -84,7 +88,7 @@ export function showDashboard({ problems, getStatus, getHistory, onSelect }) {
   const results = root.querySelector('.ldb-results');
   const announcement = root.querySelector('[role="status"]');
   mountProblemFilters(root.querySelector('.ldb-filter-container'), problems, getStatus, matches => {
-    announcement.textContent = matches.length + (matches.length === 1 ? ' matching problem' : ' matching problems');
+    announcement.textContent = matches.length + (matches.length === 1 ? ' problem' : ' problems');
     const rows = document.createDocumentFragment();
     for (const problem of matches) {
       const row = document.createElement('button');
@@ -99,7 +103,9 @@ export function showDashboard({ problems, getStatus, getHistory, onSelect }) {
       if (state === 'Solved') indicator.textContent = '✓';
       else indicator.append(document.createElement('i'));
       row.setAttribute('aria-description', state);
-      row.append(indicator, textNode('b', problem.number + '. ' + problem.title), textNode('span', problem.category, 'ldb-topic'), difficultyLabel(problem.difficulty, 'ldb-level'));
+      const title = document.createElement('b');
+      title.append(textNode('span', problem.number + '. ', 'ldb-number'), problem.title);
+      row.append(indicator, title, textNode('span', problem.category, 'ldb-topic'), difficultyLabel(problem.difficulty, 'ldb-level'));
       row.onclick = () => { hideDashboard(); onSelect(problem.id); };
       rows.append(row);
     }

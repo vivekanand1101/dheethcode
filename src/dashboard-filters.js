@@ -1,37 +1,67 @@
 import './dashboard-filters.css';
+import { installPopupDismissal } from './popup-dismissal.js';
+
+function closeFacet(menu, returnFocus) {
+  const trigger = menu.querySelector('.filter-trigger');
+  trigger.setAttribute('aria-expanded', 'false');
+  menu.querySelector('fieldset').hidden = true;
+  if (returnFocus) trigger.focus();
+}
+
+installPopupDismissal(
+  () => document.querySelectorAll('.filter-menu:has([aria-expanded="true"])'),
+  closeFacet
+);
 
 export function mountProblemFilters(container, problems, getStatus, onFilter) {
   container.innerHTML = `
-    <form class="problem-filters" aria-label="Filter problems">
-      <div class="filter-groups"></div>
+    <div class="problem-filters" role="search" aria-label="Filter problems">
       <div class="filter-actions">
         <div class="filter-query">
-          <div class="filter-selections"></div>
+          <span class="filter-search-icon" aria-hidden="true"></span>
           <input type="search" aria-label="Search problems" placeholder="Search by title or number…" autocomplete="off">
         </div>
-        <button class="filter-submit" type="submit">Submit</button>
+        <div class="filter-groups"></div>
+      </div>
+      <div class="filter-applied">
+        <div class="filter-selections"></div>
         <button class="filter-clear" type="button" hidden>Clear filters</button>
       </div>
-    </form>`;
-  const form = container.querySelector('form');
-  const groups = form.querySelector('.filter-groups');
-  const tokens = form.querySelector('.filter-selections');
-  const search = form.querySelector('input');
-  const clear = form.querySelector('.filter-clear');
+    </div>`;
+  const groups = container.querySelector('.filter-groups');
+  const tokens = container.querySelector('.filter-selections');
+  const search = container.querySelector('input');
+  const clear = container.querySelector('.filter-clear');
   const topicCounts = new Map();
   for (const { category } of problems) topicCounts.set(category, (topicCounts.get(category) ?? 0) + 1);
   const facets = [
-    { label: 'Topics', values: topicCounts.keys(), counts: topicCounts, read: p => p.category },
+    { label: 'Topics', values: [...topicCounts.keys()].sort(), counts: topicCounts, read: p => p.category },
     { label: 'Difficulty', values: ['Easy', 'Medium', 'Hard'], read: p => p.difficulty },
     { label: 'Status', values: ['Todo', 'Attempted', 'Solved'], read: getStatus },
   ];
-  let title = '';
-  let hasAppliedFilters = false;
 
   for (const facet of facets) {
     facet.selected = new Set();
+    const menu = document.createElement('div');
+    menu.className = 'filter-menu';
+    const trigger = document.createElement('button');
+    trigger.className = 'filter-trigger';
+    trigger.type = 'button';
+    trigger.textContent = facet.label;
+    trigger.setAttribute('aria-expanded', 'false');
     const field = document.createElement('fieldset');
+    field.id = 'filter-' + facet.label.toLowerCase();
+    field.hidden = true;
+    trigger.setAttribute('aria-controls', field.id);
+    trigger.onclick = event => {
+      field.hidden = !field.hidden;
+      trigger.setAttribute('aria-expanded', String(!field.hidden));
+      if (!field.hidden && event.detail === 0) {
+        (field.querySelector('[aria-pressed="true"]') ?? field.querySelector('button')).focus();
+      }
+    };
     const legend = document.createElement('legend');
+    legend.className = 'ldb-sr';
     legend.textContent = facet.label;
     field.append(legend);
     for (const value of facet.values) {
@@ -53,10 +83,12 @@ export function mountProblemFilters(container, problems, getStatus, onFilter) {
         else facet.selected.add(value);
         choice.setAttribute('aria-pressed', String(facet.selected.has(value)));
         updateSelections();
+        apply();
       };
       field.append(choice);
     }
-    groups.append(field);
+    menu.append(trigger, field);
+    groups.append(menu);
   }
 
   function addToken(value, remove) {
@@ -74,39 +106,26 @@ export function mountProblemFilters(container, problems, getStatus, onFilter) {
     for (const choice of groups.querySelectorAll('[aria-pressed="true"]')) {
       addToken(choice.value, () => {
         choice.click();
-        choice.focus();
+        choice.closest('.filter-menu').querySelector('.filter-trigger').focus();
       });
     }
-    if (title) addToken(title, () => {
-      title = '';
-      updateSelections();
-      search.focus();
-    });
-    clear.hidden = !(tokens.childElementCount || search.value || hasAppliedFilters);
   }
 
   function apply() {
-    const query = title.toLowerCase();
-    hasAppliedFilters = Boolean(title || facets.some(facet => facet.selected.size));
+    const query = search.value.trim().toLowerCase();
+    clear.hidden = !(query || tokens.childElementCount);
     onFilter(problems.filter(problem =>
       facets.every(facet => !facet.selected.size || facet.selected.has(facet.read(problem))) &&
       (problem.number + ' ' + problem.title).toLowerCase().includes(query)
     ));
-    updateSelections();
   }
 
-  search.oninput = () => { clear.hidden = !(search.value || tokens.childElementCount || hasAppliedFilters); };
-  form.onsubmit = event => {
-    event.preventDefault();
-    title = search.value.trim() || title;
-    search.value = '';
-    apply();
-  };
+  search.oninput = apply;
   clear.onclick = () => {
-    title = '';
     search.value = '';
     for (const facet of facets) facet.selected.clear();
     for (const choice of groups.querySelectorAll('[aria-pressed="true"]')) choice.setAttribute('aria-pressed', 'false');
+    updateSelections();
     apply();
     search.focus();
   };

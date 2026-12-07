@@ -1,0 +1,15 @@
+:root {
+  --ui-font: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --ui-heading-size: clamp(24px, 2.4vw, 32px);
+  --ui-canvas: #f8fafb;
+  --ui-surface: #fff;
+  --ui-subtle: #f3f5f7;
+  --ui-ink: #18212c;
+  --ui-muted: #536273;
+  --ui-border: #d8dfe5;
+  --ui-accent: #096b56;
+  --ui-accent-hover: #075542;
+  --ui-tint: #e6f3ee;
+  --ui-focus: #08745c;
+  --ui-radius: 8px;
+}

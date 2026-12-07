@@ -2,14 +2,14 @@
   margin-left: 10px;
   margin-right: auto;
   padding: 2px 7px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
   background: transparent;
   color: inherit;
   font: inherit;
 }
-.editor-tools #vim-toggle:hover { background: #eee; }
-.editor-tools #vim-toggle[aria-pressed=true] { background: #ebf7ef; border-color: #b4ddbf; color: #236f3d; }
+.editor-tools #vim-toggle:hover { background: var(--ui-subtle); }
+.editor-tools #vim-toggle[aria-pressed=true] { background: var(--ui-tint); border-color: var(--ui-accent); color: var(--ui-accent); }
 #editor .cm-vim-panel { font: 12px/1.5 var(--mono); padding: 2px 8px; }
 #editor .cm-editor .cm-scroller.cm-vim-visual-line .cm-line.cm-vim-selected-line {
   background-color: #d7d4f0;
