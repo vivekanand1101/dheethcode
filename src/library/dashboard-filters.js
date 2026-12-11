@@ -1,5 +1,5 @@
 import './dashboard-filters.css';
-import { installPopupDismissal } from './popup-dismissal.js';
+import { installPopupDismissal } from '../shared/popup-dismissal.js';
 
 function closeFacet(menu, returnFocus) {
   const trigger = menu.querySelector('.filter-trigger');

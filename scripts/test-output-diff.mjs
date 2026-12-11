@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {diffCharacters} from '../src/output-diff.js';
+import {diffCharacters} from '../src/workspace/output-diff.js';
 
 test('aligns repeated empty strings with their expected values', () => {
   const expected = '[None, None, "bar", "bar", None, "bar2", "bar2"]';

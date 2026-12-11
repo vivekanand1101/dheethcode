@@ -35,7 +35,7 @@ after(async () => {
 
 async function run(problem, code, cases = [problem.examples[0]]) {
   return page.evaluate(async (submission) => {
-    const { judge } = await import('/src/runner.js');
+    const { judge } = await import('/src/judge/runner.js');
     return judge(submission);
   }, { problem: { number: problem.number, method: problem.method, checker: problem.checker }, code, cases });
 }
@@ -90,7 +90,7 @@ for (const [number, variants] of Object.entries({...standard,...extra})) {
 for (const submission of complexitySubmissions) {
   test(`complexity check #${submission.number}: ${submission.algorithm}`, async t => {
     const stats = await page.evaluate(async ({ number, source, length, label, alternative }) => {
-      const { judge } = await import('/src/runner.js');
+      const { judge } = await import('/src/judge/runner.js');
       const { problems } = await import('/src/problems.js');
       const problem = problems.find(item => item.number === number);
       const suite = [...problem.examples, ...problem.tests];
@@ -220,7 +220,7 @@ function* sequences(alphabet, length) {
 async function checkReference(problem, cases) {
   // Return only the failing index and error, even for 100,000-element fixtures.
   const summary = await page.evaluate(async ({ number, method, checker, code, fixtures }) => {
-    const { judge } = await import('/src/runner.js');
+    const { judge } = await import('/src/judge/runner.js');
     const { results, error } = await judge({ problem: { number, method, checker }, code, cases: JSON.parse(fixtures) });
     const index = results.findIndex(({ passed, actual, expected }) => {
       if (!passed) return true;
@@ -652,7 +652,7 @@ test('a timeout terminates an infinite loop and another submission can run', asy
 });
 
 test('repeated warm runs start with clean Python builtins and files', async () => {
-  await page.evaluate(async () => (await import('/src/runner.js')).warmPython());
+  await page.evaluate(async () => (await import('/src/judge/runner.js')).warmPython());
   const code = `class Solution:
     def isValid(self, s):
         import builtins, os

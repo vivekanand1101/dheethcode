@@ -1,9 +1,9 @@
 import { mountProblemFilters } from './dashboard-filters.js';
 import { renderProfile } from './profile.js';
 import { planDateKey, renderPlan } from './plan.js';
-import { difficultyLabel } from './difficulty.js';
+import { difficultyLabel } from '../shared/difficulty.js';
 import './dashboard.css';
-import logoUrl from '../desktop/icon.svg?url';
+import logoUrl from '../../desktop/icon.svg?url';
 
 let dashboard;
 let previousTitle;

@@ -18,7 +18,7 @@ const python = process.env.PYTHON ?? 'python3.13';
 const version = execFileSync(python, ['-c', 'import sys; print(sys.version_info[:2])'], { encoding: 'utf8' });
 if (version.trim() !== '(3, 13)') throw new Error('Calibrating browser work budgets requires Python 3.13.');
 
-const harness = fileURLToPath(new URL('../src/journal_harness.py', import.meta.url));
+const harness = fileURLToPath(new URL('../src/judge/journal_harness.py', import.meta.url));
 const child = spawn(python, ['-u', harness, '--calibrate-work'], {
   stdio: ['pipe', 'pipe', 'inherit'],
   env: { ...process.env, PYTHONHASHSEED: '0' },

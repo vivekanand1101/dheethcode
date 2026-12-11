@@ -1,5 +1,5 @@
 import './practice-clock.css';
-import { installPopupDismissal } from './popup-dismissal.js';
+import { installPopupDismissal } from '../shared/popup-dismissal.js';
 
 const legacyKey = 'practice-room:clock-v1';
 const keyFor = problemId => 'practice-room:clock-v2:' + problemId;
