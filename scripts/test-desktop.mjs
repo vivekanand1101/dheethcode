@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { lstat, mkdir, mkdtemp, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { setTimeout as pause } from 'node:timers/promises';
 import { _electron as electron } from 'playwright-core';
 import { problems } from '../src/problems.js';
@@ -163,7 +164,11 @@ try {
   const saved = page.locator('.submission-entry').first();
   await saved.locator('summary').click();
   await saved.locator('pre span').first().waitFor();
-  const storedSource = await page.evaluate(() => JSON.parse(localStorage.getItem('practice-room:submissions:two-sum'))[0].code);
+  // Submissions live in the profile's SQLite file, not in the page's localStorage.
+  assert.equal(await page.evaluate(() => localStorage.getItem('practice-room:submissions:two-sum')), null);
+  const database = new DatabaseSync(path.join(defaultProfile, 'dheethcode.sqlite'), { readOnly: true });
+  const { code: storedSource } = database.prepare('SELECT code FROM submissions WHERE problem_id = ? ORDER BY at DESC LIMIT 1').get('two-sum');
+  database.close();
   assert.equal(storedSource.trimEnd(), sum.solution.trimEnd());
   assert.equal(await saved.locator('pre').textContent(), storedSource);
   await page.getByRole('button', { name: 'Description', exact: true }).click();
@@ -189,6 +194,21 @@ try {
   await page.locator('.submission-entry summary').getByText('Time Limit Exceeded', {exact: true}).waitFor();
   await enter(search.solution);
   await submit(search.examples.length + search.tests.length, true);
+
+  // A profile from before the SQLite store keeps its work in localStorage.
+  // Simulate one: seed localStorage, then remove the data file and relaunch.
+  const legacy = problems.find(item => !['two-sum', 'valid-parentheses', 'lru-cache', search.id].includes(item.id));
+  await page.evaluate(id => {
+    localStorage.setItem('practice-room:solved:' + id, 'yes');
+    localStorage.setItem('practice-room:draft:' + id, '# carried over from localStorage');
+  }, legacy.id);
+  await close();
+  for (const suffix of ['', '-wal', '-shm']) await rm(path.join(defaultProfile, 'dheethcode.sqlite' + suffix), { force: true });
+  await launch();
+  assert.equal(await page.locator('.ldb-problem[aria-description="Solved"]').count(), 1);
+  await searchProblems(String(legacy.number));
+  await choose(legacy);
+  assert.match(await page.locator('.cm-content').innerText(), /carried over from localStorage/);
   await close();
   assert.deepEqual(errors, []);
   assert.deepEqual(externalRequests, []);
