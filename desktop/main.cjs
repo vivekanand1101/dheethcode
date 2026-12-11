@@ -1,6 +1,33 @@
-const { app, BrowserWindow, Menu, protocol } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, protocol } = require('electron');
 const { readFile } = require('node:fs/promises');
 const path = require('node:path');
+const { openStore } = require('./store.cjs');
+
+let store;
+
+// Every reply is {value} or {error}; the preload turns an error into an exception.
+function handle(channel, work) {
+  ipcMain.on(channel, (event, ...args) => {
+    if (event.senderFrame?.url !== 'practice://local/') {
+      event.returnValue = { error: 'Storage is only available to the practice page.' };
+      return;
+    }
+    try {
+      event.returnValue = { value: work(...args) };
+    } catch (error) {
+      console.error(channel, error);
+      event.returnValue = { error: error.message || String(error) };
+    }
+  });
+}
+
+handle('store:load', () => ({ values: store.snapshot(), needsLegacyImport: store.needsLegacyImport() }));
+handle('store:set', (key, value) => { store.set(key, value); });
+handle('store:remove', key => { store.remove(key); });
+handle('store:import-legacy', entries => {
+  store.importLegacy(entries);
+  return store.snapshot();
+});
 
 protocol.registerSchemesAsPrivileged([{
   scheme: 'practice',
@@ -16,7 +43,10 @@ function createWindow() {
     minHeight: 540,
     backgroundColor: '#f4f4f4',
     title: 'dheethcode',
-    webPreferences: { sandbox: true, nodeIntegration: false, contextIsolation: true },
+    webPreferences: {
+      sandbox: true, nodeIntegration: false, contextIsolation: true,
+      preload: path.join(__dirname, 'preload.cjs'),
+    },
   });
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   window.webContents.on('will-navigate', (event, url) => {
@@ -32,6 +62,14 @@ const assetTypes = {
 };
 
 app.whenReady().then(() => {
+  const file = path.join(app.getPath('userData'), 'dheethcode.sqlite');
+  try {
+    store = openStore(file);
+  } catch (error) {
+    dialog.showErrorBox('dheethcode could not open your practice data', `${file}\n\n${error.message}`);
+    app.exit(1);
+    return;
+  }
   // Serve the local build under the same origin as the single-file release.
   protocol.handle('practice', async request => {
     const { host, pathname } = new URL(request.url);
@@ -56,3 +94,4 @@ app.whenReady().then(() => {
   app.on('activate', () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });
 app.on('window-all-closed', () => app.quit());
+app.on('will-quit', () => store?.close());

@@ -9,7 +9,7 @@ const manifest = JSON.parse(await readFile('package.json', 'utf8'));
 try {
   await cp('dist/index.html', path.join(dir, 'workspace.html'));
   await cp('dist/assets', path.join(dir, 'assets'), { recursive: true });
-  await cp('desktop/main.cjs', path.join(dir, 'main.cjs'));
+  for (const file of ['main.cjs', 'preload.cjs', 'store.cjs']) await cp(path.join('desktop', file), path.join(dir, file));
   await writeFile(path.join(dir, 'package.json'), JSON.stringify({
     name: 'dheethcode', productName: 'dheethcode',
     version: manifest.version, main: 'main.cjs',

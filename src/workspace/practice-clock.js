@@ -1,8 +1,9 @@
 import './practice-clock.css';
 import { installPopupDismissal } from '../shared/popup-dismissal.js';
+import { read, remove, save as store } from '../shared/storage.js';
 
-const legacyKey = 'practice-room:clock-v1';
-const keyFor = problemId => 'practice-room:clock-v2:' + problemId;
+const legacyKey = 'clock-v1';
+const keyFor = problemId => 'clock-v2:' + problemId;
 const defaultDuration = 25 * 60_000;
 function emptyState() {
   return { mode: 'stopwatch', duration: defaultDuration, elapsed: 0, started: null };
@@ -10,7 +11,7 @@ function emptyState() {
 
 function readState(key) {
   try {
-    const state = JSON.parse(localStorage.getItem(key));
+    const state = JSON.parse(read(key));
     if (state && ['stopwatch', 'countdown'].includes(state.mode) &&
         Number.isInteger(state.duration) && state.duration >= 60000 && state.duration <= 999 * 60000 &&
         Number.isFinite(state.elapsed) && state.elapsed >= 0 &&
@@ -33,10 +34,8 @@ export function initClock(container, initialProblemId) {
   if (!state) {
     state = readState(legacyKey);
     if (state) {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(state));
-        localStorage.removeItem(legacyKey);
-      } catch { unsaved.set(storageKey, state); }
+      if (store(storageKey, JSON.stringify(state))) remove(legacyKey);
+      else unsaved.set(storageKey, state);
     } else {
       state = emptyState();
     }
@@ -63,10 +62,8 @@ export function initClock(container, initialProblemId) {
   let interval;
 
   function save() {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(state));
-      unsaved.delete(storageKey);
-    } catch { unsaved.set(storageKey, state); }
+    if (store(storageKey, JSON.stringify(state))) unsaved.delete(storageKey);
+    else unsaved.set(storageKey, state);
   }
 
   function elapsed() {
@@ -152,10 +149,12 @@ export function initClock(container, initialProblemId) {
   reset.onclick = () => { state.elapsed = 0; state.started = null; update(); };
   installPopupDismissal(() => panel.hidden ? [] : [container], (_, returnFocus) => close(returnFocus));
   window.addEventListener('storage', event => {
+    // Another browser tab changed the clock. The desktop app has one window.
     if (event.storageArea !== localStorage) return;
-    if (event.key === null) unsaved.clear();
-    else unsaved.delete(event.key);
-    if (event.key === storageKey || event.key === null) {
+    const key = event.key?.replace(/^practice-room:/, '') ?? null;
+    if (key === null) unsaved.clear();
+    else unsaved.delete(key);
+    if (key === storageKey || key === null) {
       state = readState(storageKey) ?? emptyState();
       render();
     }

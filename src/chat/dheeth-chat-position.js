@@ -1,9 +1,11 @@
-const storageKey = 'practice-room:dheeth-geometry';
+import { read, save as store } from '../shared/storage.js';
+
+const storageKey = 'dheeth-geometry';
 const clamp = (value, min, max) => Math.max(min, Math.min(value, max));
 
 function readGeometry() {
   try {
-    const saved = JSON.parse(localStorage.getItem(storageKey));
+    const saved = JSON.parse(read(storageKey));
     if (saved && typeof saved === 'object') {
       return Object.fromEntries(['left', 'top', 'width', 'height']
         .filter(key => Number.isFinite(saved[key]))
@@ -43,7 +45,7 @@ export function positionChat(panel, handle, grip) {
   }
 
   function save() {
-    try { localStorage.setItem(storageKey, JSON.stringify(geometry)); } catch { /* Keep in memory. */ }
+    store(storageKey, JSON.stringify(geometry)); // Keeps the in-memory geometry if this fails.
   }
 
   function change(resize, rect, dx, dy) {

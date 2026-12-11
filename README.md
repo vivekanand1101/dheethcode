@@ -4,7 +4,7 @@ Open **dheethcode.app** on your Mac to practice Python 3 offline. The app opens 
 
 Open **Plan** to schedule practice by day. Choose a date, click **Add questions**, and search by title or number. Click a scheduled question to practice it. An accepted submission on the scheduled date counts toward that day’s progress.
 
-Open **Profile** in the top navigation to see your accepted-submission heatmap, solved count, submissions, and current streak. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker. Cases have a three-second wall-clock limit by default. The 10,000-element late-pair Two Sum case uses one second. Three large cases allow ten seconds to accommodate slower devices. They cover Maximum XOR (85,000 values), Valid Arrangement (100,000 edges), and Count of Smaller Numbers After Self (100,000 values).
+Open **Profile** in the top navigation to see your accepted-submission heatmap, solved count, submissions, and current streak. The Mac app keeps drafts, personal cases, submissions with their source, plans, and progress in one SQLite file, `~/Library/Application Support/dheethcode/dheethcode.sqlite`. Quit the app before copying it as a backup. On first launch after upgrading, the app copies any earlier browser-stored progress into this file and leaves the original in place. No account is required. The judge runs real Python in a separate worker. Cases have a three-second wall-clock limit by default. The 10,000-element late-pair Two Sum case uses one second. Three large cases allow ten seconds to accommodate slower devices. They cover Maximum XOR (85,000 values), Valid Arrangement (100,000 edges), and Count of Smaller Numbers After Self (100,000 values).
 
 Enable **Vim** in the editor toolbar for modal editing. Open the clock in the problem toolbar to start a stopwatch or set a countdown. Each question saves its own clock. Submitting, switching questions, or returning to the list pauses it. Reopen the clock to resume.
 
@@ -65,7 +65,8 @@ The recording uses a temporary profile. To regenerate it, install ffmpeg and run
 | `src/editor/` | CodeMirror Python editor and Vim mode. |
 | `src/judge/` | Pyodide worker, runner, input validation, and the Python judge harness. |
 | `src/chat/` | Dheeth chat panel. |
-| `src/shared/` | DOM, storage, icon, and popup helpers used across features. |
+| `src/shared/` | DOM, storage, icon, and popup helpers used across features. `storage.js` saves to the desktop SQLite file or, on the web, to localStorage. |
 | `src/styles/` | Global theme and layout styles. |
 | `src/problems.js`, `src/bank/` | Question bank and generated test cases. |
 | `scripts/` | Tests, bank tooling, and packaging. |
+| `desktop/` | Electron shell. `store.cjs` owns the SQLite practice data and `preload.cjs` exposes it to the page. |
