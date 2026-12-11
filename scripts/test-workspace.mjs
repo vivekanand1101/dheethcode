@@ -248,7 +248,7 @@ test('offline statements preserve example formatting and render only local diagr
   try {
     await page.goto(origin);
     const result = await page.evaluate(async () => {
-      const {renderSavedStatement} = await import('/src/source-statement.js');
+      const {renderSavedStatement} = await import('/src/workspace/source-statement.js');
       const pixel = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
       const statement = renderSavedStatement([
         {tag: 'p', children: ['Split ', {tag: 'code', children: ['nums']}, ' into ', {tag: 'strong', children: ['two']}, ' groups.']},

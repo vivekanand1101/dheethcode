@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { problems } from '../src/problems.js';
 
 const catalog = process.argv[2] ? JSON.parse(readFileSync(process.argv[2], 'utf8')) : problems;
-const script = fileURLToPath(new URL('../src/journal_harness.py', import.meta.url));
+const script = fileURLToPath(new URL('../src/judge/journal_harness.py', import.meta.url));
 const child = spawn(process.env.PYTHON ?? 'python3', ['-u', script], { stdio: ['pipe', 'pipe', 'inherit'] });
 const lines = createInterface({ input: child.stdout })[Symbol.asyncIterator]();
 const exited = once(child, 'close');

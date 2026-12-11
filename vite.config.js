@@ -12,7 +12,7 @@ export default defineConfig(({ mode, command }) => {
   if (command === 'build' && !standalone && !existsSync(statements)) {
     console.warn('No saved question bank found. This build will display the shorter practice descriptions.');
   }
-  const worker = fileURLToPath(new URL('./src/python.worker.js', import.meta.url));
+  const worker = fileURLToPath(new URL('./src/judge/python.worker.js', import.meta.url));
   const referenceLicense = readFileSync(new URL('./src/bank/reference-LICENSE.txt', import.meta.url), 'utf8');
   return {
     base: './',

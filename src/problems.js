@@ -5,7 +5,7 @@ import { bankStressCases } from './bank/stress.js';
 import { appendGenerated } from './bank/generated.js';
 import journalCases from './bank/journal-cases.json' with { type: 'json' };
 import edges from './bank/edges.json' with { type: 'json' };
-import { dailyTemperatures } from './daily-temperatures.js';
+import { dailyTemperatures } from './bank/daily-temperatures.js';
 import { inputReadLimit } from './bank/search-budget.js';
 
 const maxLength = 10_000;

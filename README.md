@@ -54,3 +54,18 @@ On macOS, install Node.js 24.12+ and run `npm ci`. Native judge verification req
 | `npm run record` | Record the packaged app's end-to-end test to `release/recordings/python-practice-walkthrough.mp4` |
 
 The recording uses a temporary profile. To regenerate it, install ffmpeg and run `npx playwright-core install ffmpeg` once. The development server is only needed for editing the frontend.
+
+## Project layout
+
+| Folder | Contents |
+| --- | --- |
+| `src/main.js` | App entry. Connects the library to the workspace. |
+| `src/workspace/` | Practice workspace. Problem view, testcases, results, Run/Submit flow, progress storage, splitters, clock. |
+| `src/library/` | Problem List, Plan, and Profile pages. |
+| `src/editor/` | CodeMirror Python editor and Vim mode. |
+| `src/judge/` | Pyodide worker, runner, input validation, and the Python judge harness. |
+| `src/chat/` | Dheeth chat panel. |
+| `src/shared/` | DOM, storage, icon, and popup helpers used across features. |
+| `src/styles/` | Global theme and layout styles. |
+| `src/problems.js`, `src/bank/` | Question bank and generated test cases. |
+| `scripts/` | Tests, bank tooling, and packaging. |

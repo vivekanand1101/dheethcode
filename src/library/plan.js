@@ -1,4 +1,4 @@
-import { difficultyLabel } from './difficulty.js';
+import { difficultyLabel } from '../shared/difficulty.js';
 import './plan.css';
 
 let selectedDate;

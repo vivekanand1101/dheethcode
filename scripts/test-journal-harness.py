@@ -5,7 +5,7 @@ import json
 import sys
 import unittest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src" / "judge"))
 from journal_harness import grade_case, run_case_json
 from judge_checks import compare
 

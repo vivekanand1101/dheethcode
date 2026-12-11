@@ -18,7 +18,7 @@ before(async () => {
     build: {
       outDir: output,
       rollupOptions: {
-        input: fileURLToPath(new URL('../src/runner.js', import.meta.url)),
+        input: fileURLToPath(new URL('../src/judge/runner.js', import.meta.url)),
         preserveEntrySignatures: 'strict',
         output: { entryFileNames: 'judge.js' },
       },
