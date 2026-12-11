@@ -49,6 +49,27 @@ test('library follows first practice dates and the same-day journal sequence', (
   assert.deepEqual(problems.slice(journal.length).map(p => p.id), ['two-sum']);
 });
 
+test('cached recursion passes all bookcase shelves cases', async () => {
+  const problem = problems.find(item => item.number === 1105);
+  const solution = `class Solution:
+    def minHeightShelves(self, books, shelfWidth):
+        @cache
+        def solve(i):
+            if i == len(books):
+                return 0
+            width = height = 0
+            best = float("inf")
+            for j in range(i, len(books)):
+                width += books[j][0]
+                if width > shelfWidth:
+                    break
+                height = max(height, books[j][1])
+                best = min(best, height + solve(j + 1))
+            return best
+        return solve(0)`;
+  await checkReference({ ...problem, solution }, [...problem.examples, ...problem.tests]);
+});
+
 for (const problem of problems) {
   test(`${problem.title} reference solution passes every case`, async () => {
     const cases = [...problem.examples, ...problem.tests];
@@ -338,6 +359,29 @@ function caseOutput(workspace, label) {
     .filter({has: workspace.getByText(label, {exact: true})}).locator('pre');
 }
 
+test('numeric mismatches show exact whole values above the failing input', async () => {
+  const workspace = await browser.newPage();
+  try {
+    await workspace.goto(`http://127.0.0.1:${server.httpServer.address().port}`);
+    await workspace.getByRole('button', {name: /^1584\. Min Cost to Connect All Points\b/}).click();
+    // The longer value exceeds both JS integer precision and the excerpt radius for text diffs.
+    const examples = [['0', '0'], ['10**120 + 27', (10n**120n + 27n).toString()], ['20.0', '20.0']];
+    for (const [expression, digits] of examples) {
+      await workspace.getByRole('textbox', {name: 'Python solution'}).fill(
+        'class Solution:\n    def minCostConnectPoints(self, points):\n        return ' + expression
+      );
+      await workspace.locator('#run').click();
+      await workspace.locator('.summary').getByText('Wrong Answer', {exact: true}).waitFor();
+      const failed = workspace.locator('.result-case[open]');
+      assert.deepEqual(await failed.locator('.numeric-comparison pre').allTextContents(), ['20', digits]);
+      assert.equal(await failed.locator('mark, .diff-gap').count(), 0);
+      assert.equal(await failed.locator('.numeric-comparison + .data-row > .data-label').textContent(), 'Input');
+    }
+  } finally {
+    await workspace.close();
+  }
+});
+
 test('TimeMap shows each missing substring at its position in the failing example', async () => {
   const workspace = await browser.newPage();
   try {
@@ -461,6 +505,10 @@ test('removing original examples persists for Run while Submit still grades them
     await workspace.getByRole('button', {name: 'Submit', exact: true}).click();
     await summary.getByText('Wrong Answer', {exact: true}).waitFor();
     assert.equal(await results.count(), twoSum.examples.length + twoSum.tests.length);
+    const cases = await results.locator('summary > span:first-child').allTextContents();
+    const numbers = cases.map(label => Number(label.match(/^Case (\d+)/)[1]));
+    assert.deepEqual(numbers, [2, 1, ...Array.from({length: cases.length - 2}, (_, i) => i + 3)]);
+    assert.equal(await workspace.locator('.summary + .result-case[open]').count(), 1);
     assert.equal(await caseOutput(workspace, 'Input').textContent(), 'nums = [3, 2, 4]\ntarget = 6');
   } finally { await workspace.close(); }
 });

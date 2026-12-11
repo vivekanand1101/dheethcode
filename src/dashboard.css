@@ -61,3 +61,6 @@
   .ldb-row { grid-template-columns: 34px minmax(0,1fr) 64px; gap: 8px; padding-inline: 12px; }
   .ldb-row > :nth-child(3) { display: none; }
 }
+@media (max-width: 380px) {
+  .ldb-brand span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}

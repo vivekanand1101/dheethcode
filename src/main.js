@@ -1,3 +1,4 @@
+import { mountDheethChat } from './dheeth-chat.js';
 import { renderOutputDiff } from './output-comparison.js';
 import { complexityFor } from './bank/complexity.js';
 import { loadSavedStatement, renderSavedStatement } from './source-statement.js';
@@ -407,6 +408,37 @@ function verdict(run) {
   return 'Wrong Answer';
 }
 
+function appendCaseValues(row, result) {
+  const input = dataRow('Input', inputText(result.input));
+  if (!result.error && result.numericComparison) {
+    const values = node('div', undefined, 'numeric-comparison');
+    values.append(dataRow('Expected', result.numericComparison.expected), dataRow('Returned', result.numericComparison.actual));
+    row.append(values, input);
+    return;
+  }
+  row.append(input);
+  const compareText = !result.error && !result.passed && result.actualPreview === undefined;
+  const excerpt = result.comparisonWindow;
+  const expected = excerpt?.expected ?? display(result.expected, !compareText);
+  const expectedRow = dataRow('Expected', expected);
+  row.append(expectedRow);
+  if (!result.error) {
+    const returned = excerpt?.actual ?? result.actualPreview ?? display(result.actual, !compareText);
+    const returnedRow = dataRow('Returned', returned);
+    row.append(returnedRow);
+    if (!result.passed && result.actualPreview !== undefined) {
+      returnedRow.append(node('small', 'Showing the Python representation of this value.', 'diff-note'));
+    }
+    if (compareText) {
+      if (excerpt && (excerpt.start || excerpt.expectedTruncated || excerpt.actualTruncated)) {
+        expectedRow.before(node('p', 'Output excerpt starting at character ' + (excerpt.start + 1).toLocaleString() + '.', 'diff-note'));
+      }
+      if (expected !== returned) renderOutputDiff(expectedRow, returnedRow, expected, returned);
+      else returnedRow.append(node('small', 'The displayed values match, but the judge rejected the result.', 'diff-note'));
+    }
+  }
+}
+
 function renderResults(body) {
   if (!execution) {
     body.append(node('p', busy ? 'Running testcases…' : 'Run or submit your solution to see results.', 'empty-state'));
@@ -442,12 +474,6 @@ function renderResults(body) {
     const caseStatus = result.passed ? 'Passed' : hasLine ? 'Failed · Line ' + result.errorLine : 'Failed';
     title.append(node('span', caseName), node('span', caseStatus, result.passed ? 'positive' : 'negative'));
     row.append(title);
-    if (index === firstFailed && index > 0) {
-      const jump = node('button', 'First failure: ' + caseName, 'case-location');
-      jump.type = 'button';
-      jump.onclick = () => { row.open = true; title.focus(); title.scrollIntoView({block: 'nearest'}); };
-      summary.after(jump);
-    }
     function showDetails() {
       if (!row.open || row.childElementCount > 1) return;
       if (result.error) {
@@ -474,33 +500,14 @@ function renderResults(body) {
       if (Number.isInteger(result.inputReads)) {
         row.append(dataRow('Input elements read or requested', result.inputReads + ' / ' + result.inputReadLimit + ' allowed'));
       }
-      row.append(dataRow('Input', inputText(result.input)));
-      const compareText = !result.error && !result.passed && result.actualPreview === undefined;
-      const excerpt = result.comparisonWindow;
-      const expected = excerpt?.expected ?? display(result.expected, !compareText);
-      const expectedRow = dataRow('Expected', expected);
-      row.append(expectedRow);
-      if (!result.error) {
-        const returned = excerpt?.actual ?? result.actualPreview ?? display(result.actual, !compareText);
-        const returnedRow = dataRow('Returned', returned);
-        row.append(returnedRow);
-        if (!result.passed && result.actualPreview !== undefined) {
-          returnedRow.append(node('small', 'Showing the Python representation of this value.', 'diff-note'));
-        }
-        if (compareText) {
-          if (excerpt && (excerpt.start || excerpt.expectedTruncated || excerpt.actualTruncated)) {
-            expectedRow.before(node('p', 'Output excerpt starting at character ' + (excerpt.start + 1).toLocaleString() + '.', 'diff-note'));
-          }
-          if (expected !== returned) renderOutputDiff(expectedRow, returnedRow, expected, returned);
-          else returnedRow.append(node('small', 'The displayed values match, but the judge rejected the result.', 'diff-note'));
-        }
-      }
+      appendCaseValues(row, result);
       if (result.output) row.append(dataRow('Output log', String(result.output)));
       if (result.source) row.append(dataRow('Journal source', result.source));
     }
     showDetails();
     row.addEventListener('toggle', showDetails);
-    body.append(row);
+    if (index === firstFailed) summary.after(row);
+    else body.append(row);
   });
 }
 
@@ -593,6 +600,7 @@ function selectProblem(item) {
 }
 
 let dashboardOpen = false;
+let libraryView = 'problems';
 function focusProblemTitle() {
   const heading = el('problem').querySelector('h1');
   heading.tabIndex = -1;
@@ -609,7 +617,6 @@ function openLibrary() {
   clock?.pause();
   dashboardOpen = true;
   showWorkspace(false);
-  document.title = 'Problem List · dheethcode';
   const statuses = new Map(problems.map(({ id }) => {
     if (solved.has(id)) return [id, 'Solved'];
     const records = submissions(id);
@@ -621,9 +628,14 @@ function openLibrary() {
       .filter(record => record?.at != null)
       .map(record => ({ problemId: id, passed: record.accepted, date: new Date(record.at) })));
   }
-  showDashboard({problems, getHistory, getStatus: item => statuses.get(item.id), onSelect: id => {
+  showDashboard({problems, getHistory, getStatus: item => statuses.get(item.id), initialView: libraryView, read, save, onSelect: (id, view) => {
     const selection = problems.find(item => item.id === id);
     if (!selection) return;
+    libraryView = view;
+    const library = el('library');
+    library.title = view === 'plan' ? 'Plan' : 'Problem List';
+    library.setAttribute('aria-label', library.title);
+    library.querySelector('span').textContent = library.title;
     clock ??= initClock(el('practice-clock'), problem.id);
     showWorkspace(true);
     if (selection.id === problem.id) {
@@ -658,7 +670,7 @@ resultsTab.addEventListener('click', () => { activeTab = 'results'; renderConsol
 el('run').addEventListener('click', () => execute('run'));
 el('submit').addEventListener('click', () => execute('submit'));
 document.addEventListener('keydown', event => {
-  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !dashboardOpen) {
+  if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && !dashboardOpen && !event.target.closest?.('.dheeth-chat')) {
     event.preventDefault();
     event.stopPropagation();
     if (!event.repeat) execute(event.shiftKey ? 'submit' : 'run');
@@ -702,6 +714,7 @@ function setupSplitter(id, parentSelector, variable, vertical) {
 setupSplitter('column-resize', '.workspace', '--left-size', true);
 setupSplitter('row-resize', '.right-column', '--code-size', false);
 renderConsole();
+mountDheethChat({ read, save });
 openLibrary();
 
 // Let the library paint before beginning the one-time local interpreter startup.

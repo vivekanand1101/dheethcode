@@ -2,6 +2,8 @@
 
 Open **dheethcode.app** on your Mac to practice Python 3 offline. The app opens to the Problem List. Pick a question and click **Run** (⌘ Enter) to try the example testcases. In **Testcase**, add or edit inputs, or click the **×** on a case tab to remove it. Run checks the cases that remain. **Submit** (⌘ Shift Enter) grades only the problem’s built-in suite and records the result.
 
+Open **Plan** to schedule practice by day. Choose a date, click **Add questions**, and search by title or number. Click a scheduled question to practice it. An accepted submission on the scheduled date counts toward that day’s progress.
+
 Open **Profile** in the top navigation to see your accepted-submission heatmap, solved count, submissions, and current streak. Drafts, personal cases, submission source, and progress persist in the app's local profile. No account is required. The judge runs real Python in a separate worker. Cases have a three-second wall-clock limit by default. The 10,000-element late-pair Two Sum case uses one second. Three large cases allow ten seconds to accommodate slower devices. They cover Maximum XOR (85,000 values), Valid Arrangement (100,000 edges), and Count of Smaller Numbers After Self (100,000 values).
 
 Enable **Vim** in the editor toolbar for modal editing. Open the clock in the problem toolbar to start a stopwatch or set a countdown. Each question saves its own clock. Submitting, switching questions, or returning to the list pauses it. Reopen the clock to resume.

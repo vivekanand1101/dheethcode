@@ -46,6 +46,19 @@ from judge_structures import (
     tree_lookup,
 )
 
+sys.setrecursionlimit(100_000)
+
+if sys.platform == "emscripten":
+    # The C cache wrapper consumes a WebAssembly stack frame per recursive
+    # call. Use functools' own Python implementation for submission caches.
+    import ast
+
+    source = functools.__loader__.get_source("functools")
+    wrapper = next(node for node in ast.parse(source).body
+                   if isinstance(node, ast.FunctionDef) and node.name == "_lru_cache_wrapper")
+    exec(compile(ast.Module(body=[wrapper], type_ignores=[]), functools.__file__, "exec"),
+         vars(functools))
+
 TREE_INPUT = {
     94,
     98,
@@ -300,6 +313,14 @@ def _json_blocks(value, needs_spelling):
 
 
 def _failed_output(result, value, expected):
+    if type(value) in (int, float) and type(expected) in (int, float):
+        # Keep Python's exact digits and float spelling across the JSON boundary.
+        result["numericComparison"] = {
+            "expected": json.dumps(expected, allow_nan=False),
+            "actual": json.dumps(value, allow_nan=False),
+        }
+        result["actual"] = value
+        return
     needs_spelling = [False]  # JavaScript drops integral float spelling and can round large integers.
     left, right = _json_blocks(expected, needs_spelling), _json_blocks(value, needs_spelling)
     offset = 0

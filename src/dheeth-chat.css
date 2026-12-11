@@ -1,0 +1,105 @@
+.dheeth-chat {
+  position: fixed;
+  z-index: 210;
+  display: grid;
+  grid-template: "move identity toggle" auto "log log log" minmax(0, 1fr) "composer composer composer" auto / auto 1fr auto;
+  align-items: center;
+  gap: 8px;
+  width: var(--chat-width, 424px);
+  height: var(--chat-height, 320px);
+  padding: 10px 12px 19px;
+  border: 1px solid var(--ui-border);
+  border-radius: 20px;
+  background: var(--ui-surface);
+  color: var(--ui-ink);
+  box-shadow: 0 6px 32px #18212c22, 0 1px 4px #18212c0d;
+  font: 14px/1.5 var(--ui-font);
+}
+.dheeth-chat[data-collapsed=true] {
+  grid-template: "move composer toggle" auto / auto minmax(0, 1fr) auto;
+  width: min(100%, var(--chat-width, 424px));
+  height: auto;
+  padding: 6px 8px;
+  gap: 4px;
+  border-radius: 28px;
+}
+.dheeth-chat[data-collapsed=true] :is(.dheeth-identity, .dheeth-grip) { display: none; }
+.dheeth-chat button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ui-muted);
+  background: transparent;
+}
+.dheeth-chat svg { width: 18px; height: 18px; }
+.dheeth-chat button:enabled:hover { background: var(--ui-subtle); }
+.dheeth-chat button:disabled { cursor: default; opacity: .75; }
+.dheeth-chat .dheeth-handle { grid-area: move; cursor: grab; }
+.dheeth-chat .dheeth-handle:active { cursor: grabbing; }
+.dheeth-handle, .dheeth-grip { touch-action: none; user-select: none; }
+.dheeth-toggle { grid-area: toggle; }
+.dheeth-chat[data-collapsed=false] .dheeth-toggle svg { transform: rotate(180deg); }
+.dheeth-identity { grid-area: identity; display: flex; align-items: baseline; gap: 8px; }
+.dheeth-identity small { color: var(--ui-muted); }
+.dheeth-composer {
+  grid-area: composer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.dheeth-chat[data-collapsed=false] .dheeth-composer {
+  padding: 4px 5px 4px 13px;
+  border: 1px solid var(--ui-border);
+  border-radius: 23px;
+}
+.dheeth-chat[data-collapsed=true]:has(textarea:focus),
+.dheeth-composer:focus-within { outline: 2px solid var(--ui-focus); outline-offset: 1px; }
+.dheeth-chat[data-collapsed=true] .dheeth-composer { outline: none; }
+.dheeth-composer textarea {
+  flex: 1;
+  min-width: 0;
+  field-sizing: content;
+  max-height: min(5em, 15dvh);
+  padding: 4px 0;
+  border: 0;
+  outline: 0;
+  resize: none;
+  font: 400 16px/1.4 var(--ui-font);
+  color: var(--ui-ink);
+  background: transparent;
+}
+.dheeth-composer textarea::placeholder { color: var(--ui-muted); }
+.dheeth-chat button.dheeth-action { background: #141414; color: white; opacity: 1; }
+.dheeth-chat .dheeth-action:enabled:hover { background: #333; }
+.dheeth-log {
+  grid-area: log;
+  align-self: stretch;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-top: 1px solid var(--ui-border);
+  padding: 8px 2px;
+}
+.dheeth-log p {
+  width: fit-content;
+  max-width: 88%;
+  margin: 4px 0 8px auto;
+  padding: 8px 14px;
+  border-radius: 16px 16px 4px 16px;
+  background: var(--ui-tint);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.dheeth-chat .dheeth-grip {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  width: 22px;
+  height: 20px;
+  cursor: nwse-resize;
+}

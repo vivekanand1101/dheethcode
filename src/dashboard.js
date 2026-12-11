@@ -1,5 +1,6 @@
 import { mountProblemFilters } from './dashboard-filters.js';
 import { renderProfile } from './profile.js';
+import { planDateKey, renderPlan } from './plan.js';
 import { difficultyLabel } from './difficulty.js';
 import './dashboard.css';
 import logoUrl from '../desktop/icon.svg?url';
@@ -26,7 +27,7 @@ export function hideDashboard() {
   if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true });
 }
 
-export function showDashboard({ problems, getStatus, getHistory, onSelect }) {
+export function showDashboard({ problems, getStatus, getHistory, onSelect, initialView, read, save }) {
   hideDashboard();
   previousTitle = document.title;
   previousFocus = document.activeElement;
@@ -39,6 +40,7 @@ export function showDashboard({ problems, getStatus, getHistory, onSelect }) {
       <div class="ldb-brand"><img src="${logoUrl}" width="30" height="30" alt=""><span>dheethcode</span></div>
       <nav aria-label="Dashboard">
         <button type="button" aria-current="page" data-view="problems">Problems</button>
+        <button type="button" data-view="plan">Plan</button>
         <button type="button" data-view="profile">Profile</button>
       </nav>
     </div></header>
@@ -55,35 +57,50 @@ export function showDashboard({ problems, getStatus, getHistory, onSelect }) {
         </section>
       </div>
     </main>
+    <main class="ldb-width" id="dashboard-plan" tabindex="-1" hidden></main>
     <main class="ldb-width" id="dashboard-profile" tabindex="-1" hidden></main>`;
-  inertSiblings = [...document.body.children].filter(el => el instanceof HTMLElement && !el.inert && !['SCRIPT','STYLE','LINK'].includes(el.tagName));
+  inertSiblings = [...document.querySelectorAll('body > .topbar, body > .workspace')].filter(el => !el.inert);
   inertSiblings.forEach(el => { el.inert = true; });
   document.body.append(root);
-  document.title = 'Problem List · dheethcode';
-
   const listing = root.querySelector('.ldb-listing');
   const profile = root.querySelector('#dashboard-profile');
+  const plan = root.querySelector('#dashboard-plan');
   const skip = root.querySelector('.ldb-skip');
   const navigation = root.querySelectorAll('[data-view]');
-  for (const button of navigation) {
-    button.onclick = () => {
-      const showProfile = button.dataset.view === 'profile';
-      listing.hidden = showProfile;
-      profile.hidden = !showProfile;
-      if (showProfile && !profile.childElementCount) {
-        const solvedCount = problems.filter(problem => getStatus(problem) === 'Solved').length;
-        renderProfile(profile, problems, getHistory(), solvedCount);
-      }
-      for (const item of navigation) {
-        if (item === button) item.setAttribute('aria-current', 'page');
-        else item.removeAttribute('aria-current');
-      }
-      skip.href = showProfile ? '#dashboard-profile' : '#dashboard-list';
-      skip.textContent = showProfile ? 'Skip to profile' : 'Skip to problem list';
-      document.title = (showProfile ? 'Profile' : 'Problem List') + ' · dheethcode';
-      root.scrollTop = 0;
-    };
+  const views = {
+    problems: { panel: listing, title: 'Problem List', target: '#dashboard-list' },
+    plan: { panel: plan, title: 'Plan', target: '#dashboard-plan' },
+    profile: { panel: profile, title: 'Profile', target: '#dashboard-profile' },
+  };
+  function openProblem(id, view) {
+    hideDashboard();
+    onSelect(id, view);
   }
+  function switchView(view) {
+    const active = views[view];
+    for (const { panel } of Object.values(views)) panel.hidden = panel !== active.panel;
+    if (view === 'profile' && !profile.childElementCount) {
+      const solvedCount = problems.filter(problem => getStatus(problem) === 'Solved').length;
+      renderProfile(profile, problems, getHistory(), solvedCount);
+    }
+    if (view === 'plan' && !plan.childElementCount) {
+      const completed = new Set();
+      for (const { problemId, passed, date } of getHistory()) {
+        if (passed) completed.add(planDateKey(date) + '/' + problemId);
+      }
+      renderPlan(plan, { problems, read, save, openProblem: id => openProblem(id, 'plan'),
+        isSolved: (problem, day) => completed.has(day + '/' + problem.id) });
+    }
+    for (const item of navigation) {
+      if (item.dataset.view === view) item.setAttribute('aria-current', 'page');
+      else item.removeAttribute('aria-current');
+    }
+    skip.href = active.target;
+    skip.textContent = 'Skip to ' + active.title.toLowerCase();
+    document.title = active.title + ' · dheethcode';
+    root.scrollTop = 0;
+  }
+  for (const button of navigation) button.onclick = () => switchView(button.dataset.view);
 
   const results = root.querySelector('.ldb-results');
   const announcement = root.querySelector('[role="status"]');
@@ -106,12 +123,13 @@ export function showDashboard({ problems, getStatus, getHistory, onSelect }) {
       const title = document.createElement('b');
       title.append(textNode('span', problem.number + '. ', 'ldb-number'), problem.title);
       row.append(indicator, title, textNode('span', problem.category, 'ldb-topic'), difficultyLabel(problem.difficulty, 'ldb-level'));
-      row.onclick = () => { hideDashboard(); onSelect(problem.id); };
+      row.onclick = () => openProblem(problem.id, 'problems');
       rows.append(row);
     }
     if (!matches.length) rows.append(textNode('p', 'No matching problems.', 'ldb-empty'));
     results.replaceChildren(rows);
   });
+  switchView(initialView);
   root.tabIndex = -1;
   root.focus({ preventScroll: true });
 }

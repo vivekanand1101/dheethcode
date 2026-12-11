@@ -69,6 +69,85 @@ test('the dashboard opens directly to the problem list', async () => {
   }
 });
 
+test('Dheeth chat stays available across dashboard views and the workspace, and restores messages on reload', async () => {
+  await openDashboard();
+  const composer = page.getByRole('textbox', { name: 'Message Dheeth' });
+  const log = page.getByRole('log');
+  const search = page.getByRole('searchbox', { name: 'Search problems' });
+  await search.fill('Daily Temperatures');
+
+  await composer.fill('Can you give me a hint?');
+  await composer.press('Shift+Enter');
+  await page.keyboard.insertText('Start small.');
+  assert.equal(await composer.inputValue(), 'Can you give me a hint?\nStart small.');
+  await composer.press('Enter');
+  const firstMessage = log.getByText('Can you give me a hint? Start small.', { exact: true });
+  await firstMessage.waitFor();
+  assert.equal(await composer.inputValue(), '');
+
+  const nav = page.getByRole('navigation', {name: 'Dashboard'});
+  for (const view of ['Plan', 'Profile', 'Problems']) {
+    await nav.getByRole('button', {name: view, exact: true}).click();
+    assert.ok(await firstMessage.isVisible());
+    assert.ok(await composer.isVisible());
+  }
+  assert.equal(await search.inputValue(), 'Daily Temperatures');
+  const rows = page.locator('.ldb-problem');
+  assert.equal(await rows.count(), 1);
+  await rows.click();
+  await page.getByRole('button', {name: 'Open dashboard'}).waitFor();
+  assert.ok(await firstMessage.isVisible());
+  await composer.fill('What should I track?');
+  await page.getByRole('button', { name: 'Send message' }).click();
+  const secondMessage = log.getByText('What should I track?', { exact: true });
+  await secondMessage.waitFor();
+  await page.getByRole('button', { name: 'Open dashboard' }).click();
+  await page.reload();
+  await firstMessage.waitFor();
+  await secondMessage.waitFor();
+});
+
+test('Dheeth chat can be dragged and resized, and restores its geometry on reload', async () => {
+  await openDashboard();
+  const composer = page.getByRole('textbox', {name: 'Message Dheeth'});
+  await composer.fill('Hello!');
+  await composer.press('Enter');
+  const panel = page.locator('.dheeth-chat');
+  const grip = panel.locator('.dheeth-grip');
+  await grip.waitFor();
+
+  async function drag(control, dx, dy) {
+    const {x, y, width, height} = await control.boundingBox();
+    const cx = x + width / 2, cy = y + height / 2;
+    await page.mouse.move(cx, cy);
+    await page.mouse.down();
+    await page.mouse.move(cx + dx, cy + dy, {steps: 5});
+    await page.mouse.up();
+  }
+
+  const initial = await panel.boundingBox();
+  await drag(panel.locator('.dheeth-handle'), -100, -100);
+  const moved = await panel.boundingBox();
+  assert.ok(moved.x < initial.x && moved.y < initial.y, 'the panel moves with the handle');
+  await drag(grip, 48, 48);
+  const resized = await panel.boundingBox();
+  assert.ok(resized.width > moved.width && resized.height > moved.height, 'the grip resizes both axes');
+
+  await page.reload();
+  await grip.waitFor();
+  assert.deepEqual(await panel.boundingBox(), resized);
+  const viewport = page.viewportSize();
+  try {
+    await page.setViewportSize({width: 320, height: 568});
+    await page.waitForFunction(() => {
+      const box = document.querySelector('.dheeth-chat').getBoundingClientRect();
+      return box.left >= 0 && box.right <= innerWidth && box.top >= 0 && box.bottom <= innerHeight;
+    });
+  } finally {
+    await page.setViewportSize(viewport);
+  }
+});
+
 test('visiting Profile and returning preserves the selected topic and live search', async () => {
   await openDashboard();
   const topics = page.getByRole('group', {name: 'Topics'});
@@ -226,4 +305,73 @@ test('difficulty colors match between the library and workspace', async () => {
     await page.locator('#library').click();
   }
   assert.equal(colors.size, 3);
+});
+
+test('questions can be planned and removed independently for each local date', async () => {
+  await openDashboard([attempt(today, 'two-sum', true)]);
+  const plan = page.getByRole('navigation').getByRole('button', { name: 'Plan', exact: true });
+  const button = name => page.getByRole('button', { name, exact: true });
+  const day = date => page.locator('button[data-date="' + date + '"]');
+  const picker = button('Add questions');
+  const search = page.getByRole('searchbox', { name: 'Search questions' });
+  async function add(query, title) {
+    if (await picker.getAttribute('aria-expanded') !== 'true') await picker.click();
+    await search.fill(query);
+    await button(title + ' Add').click();
+  }
+
+  await plan.click();
+  // The UTC date is still November 30 when December 1 begins in Kolkata.
+  assert.equal(await page.getByLabel('Choose date').inputValue(), '2026-12-01');
+  assert.equal(await day('2026-12-01').getAttribute('aria-current'), 'date');
+  await add('1', '1. Two Sum');
+  assert.ok(await button('1. Two Sum Added').isDisabled());
+  await add('daily temper', '739. Daily Temperatures');
+  await page.getByText('1 of 2 solved', { exact: true }).waitFor();
+
+  await day('2026-12-02').click();
+  assert.equal(await button('Open 1. Two Sum Easy').count(), 0);
+  await add('two sum', '1. Two Sum');
+  await page.getByText('0 of 1 solved', { exact: true }).waitFor();
+  await page.reload();
+  await plan.click();
+  await day('2026-12-02').click();
+  await button('Remove 1. Two Sum').click();
+  assert.equal(await button('Open 1. Two Sum Easy').count(), 0);
+  await day('2026-12-01').click();
+  assert.ok(await button('Open 1. Two Sum Easy').isVisible());
+  assert.ok(await button('Open 739. Daily Temperatures Medium').isVisible());
+
+  const date = page.getByLabel('Choose date');
+  await date.fill('2027-01-03');
+  await add('704', '704. Binary Search');
+  await button('Open 704. Binary Search Easy').click();
+  await page.getByRole('heading', { name: '704. Binary Search', exact: true }).waitFor();
+  await page.locator('#library').click();
+  assert.equal(await plan.getAttribute('aria-current'), 'page');
+  assert.equal(await date.inputValue(), '2027-01-03');
+  assert.ok(await button('Open 704. Binary Search Easy').isVisible());
+  await button('Previous week').click();
+  assert.equal(await date.inputValue(), '2026-12-27');
+  await button('Next week').click();
+  assert.equal(await date.inputValue(), '2027-01-03');
+  await button('Today').click();
+  assert.equal(await date.inputValue(), '2026-12-01');
+});
+
+test('the week and question picker fit on a narrow phone', async () => {
+  const desktopSize = page.viewportSize();
+  try {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await openDashboard();
+    await page.getByRole('navigation').getByRole('button', { name: 'Plan' }).click();
+    await page.getByRole('button', { name: 'Add questions', exact: true }).click();
+    await page.getByRole('searchbox', { name: 'Search questions' }).fill('739');
+    await page.getByRole('button', { name: '739. Daily Temperatures Add', exact: true }).click();
+    const widths = await page.locator('.ldb').evaluate(el => [el.scrollWidth, el.clientWidth]);
+    assert.deepEqual(widths, [320, 320]);
+    assert.ok(await page.getByRole('button', { name: 'Open 739. Daily Temperatures' }).isVisible());
+  } finally {
+    await page.setViewportSize(desktopSize);
+  }
 });
